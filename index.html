@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="خطة ماما">
+<meta name="theme-color" content="#2C6B5A">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>خطة ماما للقوة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;700&display=swap">
+<style>
+/* Layout: a gym clipboard for one person — week picker on top, day tabs, one big card per machine with its drawing and a set logger. */
+:root{
+  --bg:#F4F6F2; --surface:#FFFFFF; --ink:#1E2725; --muted:#5A6763; --line:#D6DDD7;
+  --accent:#2C6B5A; --accent-soft:#E2EEE9; --amber:#B9800F; --amber-soft:#F7ECD3;
+  --fig:#33403D; --mach:#B9C3BE;
+  --f-display:"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --f-body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111715; --surface:#1A2220; --ink:#E7EDEA; --muted:#9BA9A4; --line:#2C3734;
+  --accent:#71C3A8; --accent-soft:#1F332D; --amber:#E3AE45; --amber-soft:#3A2F17;
+  --fig:#D5DEDA; --mach:#4A5753; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111715; --surface:#1A2220; --ink:#E7EDEA; --muted:#9BA9A4; --line:#2C3734;
+  --accent:#71C3A8; --accent-soft:#1F332D; --amber:#E3AE45; --amber-soft:#3A2F17;
+  --fig:#D5DEDA; --mach:#4A5753; color-scheme:dark}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,input,.wk,.tab,.tick{touch-action:manipulation}
+input{font-size:max(16px,1em)}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:18px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:1.75rem}
+h2{font-size:1.3rem}
+h3{font-size:1.15rem}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:.85rem;color:var(--accent);font-weight:600;letter-spacing:.02em}
+
+/* week picker */
+.weeks{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.wk{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:0;min-height:62px}
+.wk b{font-family:var(--f-display);font-size:1.35rem;line-height:1.1}
+.wk span{font-size:.72rem;color:var(--muted)}
+.wk[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.wk.done span{color:var(--accent);font-weight:600}
+
+.weekinfo{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.weekinfo div{display:flex;flex-direction:column}
+.weekinfo small{color:var(--muted);font-size:.8rem}
+.weekinfo strong{font-family:var(--f-display);font-size:1.2rem}
+.weekinfo .focus{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;font-size:1rem}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tab{border:0;background:transparent;border-radius:999px;padding:10px 4px;font-weight:600;font-size:.95rem;line-height:1.2}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--surface)}
+
+.daybar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.meter{display:flex;align-items:center;gap:10px;font-size:.95rem}
+.meter .bar{width:120px;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+
+/* exercise card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0}
+.fig{background:var(--accent-soft);display:flex;align-items:center;justify-content:center;padding:8px}
+.fig svg{width:100%;max-width:280px;height:auto;display:block}
+.info{padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.info .idx{font-family:var(--f-display);color:var(--accent);font-size:.9rem}
+.en{direction:ltr;unicode-bidi:isolate;color:var(--muted);font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.8rem;border-radius:99px;padding:2px 10px;background:var(--bg);border:1px solid var(--line)}
+.chip.m{background:var(--amber-soft);border-color:transparent;color:var(--ink)}
+ol.steps{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:2px;font-size:1rem}
+.meta{display:flex;flex-direction:column;gap:2px;font-size:.92rem}
+.meta b{font-weight:600}
+.video{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;font-size:.95rem;text-decoration:none;border-bottom:2px solid var(--accent-soft)}
+
+.log{border-top:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.log-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:.92rem}
+.set{display:grid;grid-template-columns:auto 1fr 1fr 52px;gap:8px;align-items:center}
+.set label.sl{font-weight:600;font-size:.95rem;white-space:nowrap}
+.field{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px;min-width:0}
+.field input{width:100%;min-width:0;border:0;background:transparent;font:inherit;font-size:1.25rem;font-weight:600;padding:8px 0;color:var(--ink);direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
+.field input::placeholder{color:var(--muted);font-weight:400;opacity:.7}
+.field span{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.tick{height:52px;width:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:center}
+.tick svg{width:26px;height:26px;stroke:var(--muted)}
+.tick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.tick[aria-pressed="true"] svg{stroke:var(--surface)}
+.set.isdone .field{border-color:var(--accent-soft)}
+
+/* plan + tips */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+td:first-child,th:first-child{text-align:start}
+td.lift{color:var(--accent);font-weight:600}
+td.walk{color:var(--amber);font-weight:600}
+td.today{background:var(--accent-soft)}
+ul.tips{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:8px}
+.scale{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scale div{border-radius:12px;padding:10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;text-align:center;font-size:.88rem}
+.scale b{font-family:var(--f-display);font-size:1.5rem}
+.scale .hi{background:var(--accent-soft)}
+.check{display:flex;flex-direction:column;gap:8px}
+.check button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);text-align:start}
+.check button .box{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center}
+.check button[aria-pressed="true"] .box{background:var(--accent);border-color:var(--accent)}
+.check button .box svg{width:18px;height:18px;stroke:var(--surface);opacity:0}
+.check button[aria-pressed="true"] .box svg{opacity:1}
+.prog td.up{color:var(--accent);font-weight:700}
+.btn{border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:12px;padding:10px 16px;font-weight:600;align-self:flex-start}
+.note{font-size:.88rem;color:var(--muted)}
+textarea{width:100%;min-height:140px;font:inherit;font-size:.85rem;direction:rtl;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px}
+.toast{position:fixed;inset-inline:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));margin:auto;width:fit-content;max-width:90%;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:.95rem;z-index:20}
+
+/* figure strokes */
+.tt{stroke:var(--fig);stroke-width:17;stroke-linecap:round;fill:none}
+.wt{stroke:var(--amber);stroke-width:17;stroke-linecap:round;fill:none}
+.b{stroke:var(--fig);stroke-width:11;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.w{stroke:var(--amber);stroke-width:11;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.h{fill:var(--fig)}
+.gh{opacity:.25}
+.mc{stroke:var(--mach);stroke-width:7;stroke-linecap:round;fill:none}
+.pad{stroke:var(--mach);stroke-width:13;stroke-linecap:round;fill:none}
+.cb{stroke:var(--mach);stroke-width:3;fill:none}
+.mf{fill:var(--mach)}
+.ar{stroke:var(--accent);stroke-width:5;stroke-linecap:round;fill:none}
+.ah{fill:var(--accent)}
+.gd{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:7 6;fill:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:8px;border-radius:4px;vertical-align:middle;margin-inline-end:6px}
+
+@media (max-width:620px){
+  body{padding-block:12px calc(40px + env(safe-area-inset-bottom,0px))}
+  .wrap{gap:16px}
+  .card-top{grid-template-columns:1fr}
+  .fig{padding:4px 8px}
+  .fig svg{max-width:220px}
+  h1{font-size:1.5rem}
+  .weeks{gap:6px}
+  .wk{min-height:64px;border-radius:10px}
+  .weekinfo{padding:12px}
+  .weekinfo strong{font-size:1.1rem}
+  .tab{padding:12px 2px;min-height:52px}
+  .log{padding:14px 12px}
+  .field input{padding:10px 0}
+  .video{padding:8px 0;min-height:44px}
+  .check button{min-height:52px}
+  .btn{min-height:48px;width:100%}
+}
+@media (max-width:380px){
+  .set{grid-template-columns:1fr 1fr 48px}
+  .set label.sl{grid-column:1/-1}
+  .tab{font-size:.85rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap" dir="rtl" lang="ar">
+  <header>
+    <span class="eyebrow">برنامج مبتدئ · 6 أسابيع · 45 دقيقة</span>
+    <h1>خطة ماما للقوة</h1>
+    <p class="muted">يوم للجزء العلوي ويوم للجزء السفلي. اختاري الأسبوع، ثم سجّلي الوزن بعد كل مجموعة.</p>
+  </header>
+
+  <section aria-label="الأسبوع">
+    <div class="weeks" id="weeks"></div>
+  </section>
+
+  <div class="weekinfo" id="weekinfo"></div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" id="tab-upper" data-tab="upper">اليوم أ<br><small>علوي</small></button>
+    <button class="tab" role="tab" id="tab-lower" data-tab="lower">اليوم ب<br><small>سفلي</small></button>
+    <button class="tab" role="tab" id="tab-plan" data-tab="plan">الجدول<br><small>والنصائح</small></button>
+    <button class="tab" role="tab" id="tab-progress" data-tab="progress">التقدّم<br><small>الأوزان</small></button>
+  </nav>
+
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- program data ---------- */
+var WEEKS = [
+  {sets:2, reps:"12", plank:"20", eff:"5–6", focus:"تعلّمي الحركة. اجعليها سهلة."},
+  {sets:3, reps:"12", plank:"20", eff:"6",   focus:"نفس الوزن. أضيفي مجموعة ثالثة."},
+  {sets:3, reps:"10", plank:"25", eff:"6–7", focus:"زيدي الوزن خطوة صغيرة واحدة."},
+  {sets:3, reps:"12", plank:"30", eff:"7",   focus:"نفس وزن الأسبوع 3. عدّات أكثر."},
+  {sets:3, reps:"10", plank:"35", eff:"7",   focus:"زيدي الوزن خطوة صغيرة مرة أخرى."},
+  {sets:3, reps:"10–12", plank:"40", eff:"7", focus:"حاولي التفوّق على الأسبوع 5 بعدّة أو عدّتين."}
+];
+
+var EX = {
+ upper:[
+  {id:"chest", ar:"جهاز ضغط الصدر", en:"Chest Press Machine", mus:["الصدر","الذراع الخلفية"],
+   steps:["اضبطي المقعد حتى تكون المقابض عند منتصف الصدر.","ادفعي للأمام بدون قفل الكوعين.","ارجعي ببطء."],
+   start:"أخف لوح أو لوحان", swap:"ضغط الصدر بالكابل", q:"seated chest press machine how to beginner"},
+  {id:"row", ar:"جهاز التجديف جلوساً", en:"Seated Row Machine", mus:["الظهر","لوحا الكتف"],
+   steps:["ضعي صدرك على الوسادة واجلسي مستقيمة.","اسحبي المقابض نحو البطن.","اضغطي لوحَي الكتف معاً، ثم ارجعي ببطء."],
+   start:"أخف لوح أو لوحان", swap:"التجديف بالكابل جلوساً", q:"seated row machine how to beginner"},
+  {id:"pulldown", ar:"جهاز السحب العلوي", en:"Lat Pulldown", mus:["الظهر","الذراع الأمامية"],
+   steps:["ثبّتي الركبتين تحت الوسادة.","امسكي البار أعرض قليلاً من الكتفين.","اسحبي البار إلى أعلى الصدر. لا تسحبي خلف الرقبة."],
+   start:"30–40 lb", swap:"جهاز العقلة المساعد (مساعدة عالية)", q:"lat pulldown machine how to beginner"},
+  {id:"shoulder", ar:"جهاز ضغط الكتف", en:"Shoulder Press Machine", mus:["الكتفان"],
+   steps:["ظهرك على المسند.","ابدئي والمقابض عند الكتفين، ثم ادفعي للأعلى.","لا تقوّسي أسفل الظهر."],
+   start:"أخف لوح", swap:"ضغط الكتف بالدمبل جلوساً 5 lb (فقط إذا لم يوجد الجهاز)", q:"shoulder press machine how to beginner"},
+  {id:"curl", ar:"جهاز تمرين البايسبس", en:"Biceps Curl Machine", mus:["الذراع الأمامية"],
+   steps:["اضبطي المقعد حتى يكون الكوعان على حافة الوسادة.","ارفعي ببطء.","أنزلي ببطء."],
+   start:"أخف لوح", swap:"ثني الذراع بالكابل مع بار", q:"biceps curl machine how to beginner"}
+ ],
+ lower:[
+  {id:"legpress", ar:"جهاز ضغط الأرجل", en:"Leg Press", mus:["الفخذ","الأرداف"],
+   steps:["القدمان على المنصة بعرض الكتفين.","انزلي حتى تصبح الركبتان بزاوية 90 درجة تقريباً.","ادفعي بالكعبين. لا تقفلي الركبتين في الأعلى."],
+   start:"40–60 lb", swap:"القرفصاء إلى المقعد بوزن الجسم", q:"leg press machine how to beginner"},
+  {id:"legcurl", ar:"جهاز ثني الأرجل", en:"Seated / Lying Leg Curl", mus:["خلف الفخذ"],
+   steps:["الركبة مقابل محور الجهاز.","الوسادة فوق الكعبين.","اثني الساقين، ثم ارجعي ببطء."],
+   start:"أخف لوح أو لوحان", swap:"ثني الساق بالكابل مع حزام الكاحل", q:"seated leg curl machine how to beginner"},
+  {id:"legext", ar:"جهاز مدّ الأرجل", en:"Leg Extension", mus:["أمام الفخذ"],
+   steps:["الركبة مقابل محور الجهاز.","الوسادة على أسفل الساق.","ارفعي الساقين، توقفي ثانية، ثم أنزلي ببطء."],
+   start:"أخف لوح أو لوحان", swap:"ركلة خلفية بالكابل مع حزام الكاحل", q:"leg extension machine how to beginner"},
+  {id:"abduct", ar:"جهاز فتح الأرجل", en:"Hip Abduction Machine", mus:["جانب الأرداف"],
+   steps:["اجلسي مستقيمة.","الوسائد على الجهة الخارجية للركبتين.","ادفعي الساقين للخارج، ثم ارجعي ببطء. لا تتركي الأوزان تصطدم."],
+   start:"أخف لوح أو لوحان", swap:"جسر الأرداف على السجادة بوزن الجسم", q:"hip abduction machine how to beginner"},
+  {id:"plank", ar:"البلانك", en:"Plank", mus:["البطن","الجذع"], time:true,
+   steps:["الكوعان تحت الكتفين.","الجسم في خط مستقيم.","شدّي البطن والأرداف. ابدئي على الركبتين إذا احتجتِ."],
+   start:"وزن الجسم", swap:"تمرين Dead bug على السجادة", q:"plank for beginners on knees"}
+ ]
+};
+var ALL = EX.upper.concat(EX.lower);
+
+/* ---------- figures (hand-drawn SVG) ---------- */
+function L(a,b,c,d,k){return '<line class="'+k+'" x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'"/>';}
+function P(pts,k){return '<polyline class="'+k+'" points="'+pts.map(function(p){return p.join(",");}).join(" ")+'"/>';}
+function R(x,y,w,h){return '<rect class="mf" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5"/>';}
+function O(x,y,r,k){return '<circle class="'+(k||"mf")+'" cx="'+x+'" cy="'+y+'" r="'+r+'"/>';}
+function head(x,y,ang){var s=13,a1=ang+2.55,a2=ang-2.55;
+  return '<polygon class="ah" points="'+x+','+y+' '+(x+s*Math.cos(a1)).toFixed(1)+','+(y+s*Math.sin(a1)).toFixed(1)+' '+(x+s*Math.cos(a2)).toFixed(1)+','+(y+s*Math.sin(a2)).toFixed(1)+'"/>';}
+function A(a,b,c,d){return L(a,b,c,d,"ar")+head(c,d,Math.atan2(d-b,c-a));}
+function Q(a,b,cx,cy,c,d){return '<path class="ar" d="M'+a+' '+b+' Q'+cx+' '+cy+' '+c+' '+d+'"/>'+head(c,d,Math.atan2(d-cy,c-cx));}
+/* person from joints: hd head, nk neck, hp hip, kn knee, an ankle, to toe, sh shoulder, el elbow, ha hand.
+   mov = which part works ("arm","leg","core"); ghost = faint start pose */
+function man(j,mov,ghost){
+  var lim=function(p){return mov===p&&!ghost?"w":"b";};
+  var s='<g'+(ghost?' class="gh"':'')+'>';
+  if(j.kn) s+=P([j.hp,j.kn,j.an],lim("leg"))+(j.to?L(j.an[0],j.an[1],j.to[0],j.to[1],lim("leg")):"");
+  if(j.kn2) s+=P([j.hp2||j.hp,j.kn2,j.an2],lim("leg"));
+  s+=L(j.nk[0],j.nk[1],j.hp[0],j.hp[1],mov==="core"&&!ghost?"wt":"tt");
+  if(j.sb) s+=L(j.sb[0],j.sb[1],j.sb[2],j.sb[3],"tt");
+  if(j.el) s+=P([j.sh||j.nk,j.el,j.ha],lim("arm"));
+  if(j.el2) s+=P([j.sh2,j.el2,j.ha2],lim("arm"));
+  if(j.hd) s+=O(j.hd[0],j.hd[1],13,"h");
+  return s+'</g>';
+}
+var BASE=L(24,168,216,168,"mc");
+function svg(inner,label){return '<svg viewBox="0 0 240 180" role="img" aria-label="'+label+'">'+inner+'</svg>';}
+var SEATED={hd:[88,46],nk:[90,66],hp:[92,124],kn:[138,124],an:[140,160],to:[154,162]};
+function J(o){var r={};for(var k in SEATED)r[k]=SEATED[k];for(k in o)r[k]=o[k];return r;}
+
+var FIG = {
+ chest: function(){
+   return BASE+R(68,40,13,90)+R(68,128,84,11)+L(110,139,110,168,"mc")+L(200,28,200,168,"mc")
+   +L(200,40,152,82,"mc")+'<g class="gh">'+L(200,40,120,86,"mc")+'</g>'
+   +man(J({sh:[90,76],el:[80,96],ha:[118,86]}),"arm",true)
+   +man(J({sh:[90,76],el:[122,88],ha:[152,82]}),"arm")+O(152,82,7)
+   +A(126,106,166,106);},
+ row: function(){
+   return BASE+R(62,128,86,11)+L(104,139,104,168,"mc")+R(134,70,11,44)+L(212,30,212,168,"mc")+O(212,98,7)
+   +L(212,98,116,98,"cb")
+   +man(J({hd:[104,46],nk:[104,66],hp:[100,124],sh:[104,76],el:[140,90],ha:[172,96]}),"arm",true)
+   +man(J({hd:[104,46],nk:[104,66],hp:[100,124],sh:[104,76],el:[78,94],ha:[116,98]}),"arm")+O(116,98,6)
+   +A(196,78,158,78);},
+ pulldown: function(){
+   return BASE+L(70,16,212,16,"mc")+L(212,16,212,168,"mc")+O(140,16,6)+L(140,16,140,80,"cb")
+   +R(96,128,72,11)+L(132,139,132,168,"mc")+R(152,104,30,11)
+   +'<g class="gh">'+L(104,28,164,28,"mc")+'</g>'
+   +man(J({hd:[120,52],nk:[122,72],hp:[122,124],kn:[166,124],an:[168,160],to:[182,162],sh:[122,80],el:[128,52],ha:[134,28]}),"arm",true)
+   +L(104,80,164,80,"mc")
+   +man(J({hd:[120,52],nk:[122,72],hp:[122,124],kn:[166,124],an:[168,160],to:[182,162],sh:[122,80],el:[110,104],ha:[134,80]}),"arm")
+   +A(192,32,192,80);},
+ shoulder: function(){
+   return BASE+R(66,34,13,96)+R(66,128,84,11)+L(108,139,108,168,"mc")
+   +man(J({sh:[92,76],el:[116,98],ha:[116,72]}),"arm",true)+'<g class="gh">'+O(116,72,7)+'</g>'
+   +man(J({sh:[92,76],el:[106,52],ha:[110,24]}),"arm")+O(110,24,7)
+   +A(144,80,144,30);},
+ curl: function(){
+   return BASE+R(60,128,74,11)+L(96,139,96,168,"mc")+'<line class="pad" x1="104" y1="108" x2="156" y2="96"/>'+L(132,104,132,168,"mc")
+   +man(J({hd:[100,48],nk:[98,68],hp:[90,124],kn:[136,124],an:[138,160],sh:[100,80],el:[146,90],ha:[184,100]}),"arm",true)
+   +man(J({hd:[100,48],nk:[98,68],hp:[90,124],kn:[136,124],an:[138,160],sh:[100,80],el:[146,90],ha:[134,54]}),"arm")+O(134,54,7)
+   +Q(190,88,188,52,152,42);},
+ legpress: function(){
+   return BASE+'<line class="pad" x1="40" y1="70" x2="84" y2="136"/>'+L(84,138,120,138,"mc")+L(100,140,100,168,"mc")
+   +L(110,154,220,112,"mc")+L(216,114,216,168,"mc")
+   +'<g class="gh">'+L(152,78,168,122,"mc")+'</g>'+L(196,58,212,102,"mc")
+   +man({hd:[40,54],nk:[52,74],hp:[92,130],kn:[118,82],an:[158,100],sh:[58,84],el:[70,112],ha:[96,124]},"leg",true)
+   +man({hd:[40,54],nk:[52,74],hp:[92,130],kn:[148,104],an:[202,80],sh:[58,84],el:[70,112],ha:[96,124]},"leg")
+   +A(150,140,196,122);},
+ legcurl: function(){
+   return BASE+R(58,40,13,84)+R(58,120,100,11)+L(100,131,100,168,"mc")+R(118,100,38,11)+L(138,100,138,84,"mc")
+   +'<g class="gh">'+O(198,128,9)+'</g>'
+   +man({hd:[80,40],nk:[82,60],hp:[86,118],kn:[152,116],an:[196,116],sh:[82,70],el:[94,96],ha:[110,112]},"leg",true)
+   +man({hd:[80,40],nk:[82,60],hp:[86,118],kn:[152,116],an:[140,158],sh:[82,70],el:[94,96],ha:[110,112]},"leg")+O(152,156,9)
+   +Q(212,126,210,160,168,164);},
+ legext: function(){
+   return BASE+R(58,40,13,84)+R(58,120,100,11)+L(100,131,100,168,"mc")
+   +'<g class="gh">'+O(166,150,9)+'</g>'
+   +man({hd:[80,40],nk:[82,60],hp:[86,118],kn:[152,118],an:[154,158],sh:[82,70],el:[94,96],ha:[110,112]},"leg",true)
+   +man({hd:[80,40],nk:[82,60],hp:[86,118],kn:[152,118],an:[198,110],sh:[82,70],el:[94,96],ha:[110,112]},"leg")+O(192,124,9)
+   +Q(176,164,214,156,214,116);},
+ abduct: function(){
+   return BASE+R(62,108,116,12)+L(120,120,120,168,"mc")+R(56,118,11,28)+R(173,118,11,28)
+   +'<g class="gh">'+P([[114,112],[108,134],[106,164]],"b")+P([[126,112],[132,134],[134,164]],"b")+'</g>'
+   +man({hd:[120,34],nk:[120,52],hp:[120,106],sb:[100,62,140,62],sh:[100,62],el:[96,84],ha:[94,106],sh2:[140,62],el2:[144,84],ha2:[146,106],
+         kn:[80,132],an:[76,164],hp2:[124,110],kn2:[160,132],an2:[164,164]},"leg")
+   +A(50,92,20,92)+A(190,92,220,92);},
+ plank: function(){
+   return R(22,158,196,7)+L(20,168,220,168,"mc")
+   +man({hd:[42,120],nk:[64,124],hp:[132,137],kn:[166,143],an:[200,150],to:[204,158],sh:[64,124],el:[64,156],ha:[98,156]},"core")
+   +L(36,100,208,132,"gd");}
+};
+
+/* ---------- storage (this device only) ---------- */
+var KEY="momStrengthPlan.v1";
+var S={week:1, tab:"upper", log:{}, ck:{}};
+try{var raw=localStorage.getItem(KEY); if(raw){var p=JSON.parse(raw); if(p&&typeof p==="object"){S.week=p.week||1;S.tab=p.tab||"upper";S.log=p.log||{};S.ck=p.ck||{};}}}catch(e){}
+var saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},250);}
+function cell(w,id,i){var k="w"+w;S.log[k]=S.log[k]||{};S.log[k][id]=S.log[k][id]||[];S.log[k][id][i]=S.log[k][id][i]||{};return S.log[k][id][i];}
+function getSets(w,id){return (S.log["w"+w]&&S.log["w"+w][id])||[];}
+function bestOf(w,id){var m=0;getSets(w,id).forEach(function(s){var v=parseFloat(s&&s.v);if(v>m)m=v;});return m;}
+function lastWeight(id,beforeWeek){for(var w=beforeWeek-1;w>=1;w--){var b=bestOf(w,id);if(b)return b;}return 0;}
+
+/* ---------- helpers ---------- */
+var $=function(s,r){return (r||document).querySelector(s);};
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var TICK='<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 10 17 19 7"/></svg>';
+function toast(t){var el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(function(){el.hidden=true;},1800);}
+
+function dayDone(w,list){var need=0,got=0,n=WEEKS[w-1].sets;list.forEach(function(e){need+=n;var s=getSets(w,e.id);for(var i=0;i<n;i++)if(s[i]&&s[i].d)got++;});return {need:need,got:got};}
+
+/* ---------- render: weeks ---------- */
+function renderWeeks(){
+  var h="";
+  for(var w=1;w<=6;w++){
+    var a=dayDone(w,EX.upper),b=dayDone(w,EX.lower),pct=Math.round((a.got+b.got)/(a.need+b.need)*100);
+    var full=pct>=100;
+    h+='<button class="wk'+(full?' done':'')+'" id="wk'+w+'" data-w="'+w+'" aria-pressed="'+(S.week===w)+'"><span>الأسبوع</span><b class="num">'+w+'</b><span class="num">'+(full?'✓':pct+'%')+'</span></button>';
+  }
+  $("#weeks").innerHTML=h;
+  var W=WEEKS[S.week-1];
+  $("#weekinfo").innerHTML=
+    '<div><small>المجموعات × العدّات</small><strong class="num">'+W.sets+' × '+W.reps+'</strong></div>'+
+    '<div><small>البلانك</small><strong><span class="num">'+W.sets+' × '+W.plank+'</span> ث</strong></div>'+
+    '<div><small>الجهد (من 10)</small><strong class="num">'+W.eff+'</strong></div>'+
+    '<p class="focus"><b>هدف الأسبوع:</b> '+W.focus+' الراحة بين المجموعات <span class="num">60–90</span> ثانية.</p>';
+}
+
+/* ---------- render: day ---------- */
+function renderDay(which){
+  var list=EX[which], W=WEEKS[S.week-1], d=dayDone(S.week,list), pct=Math.round(d.got/d.need*100);
+  var h='<div class="daybar"><h2>'+(which==="upper"?"اليوم أ — الجزء العلوي":"اليوم ب — الجزء السفلي والبطن")+'</h2>'+
+    '<div class="meter"><span class="num">'+d.got+' / '+d.need+'</span><div class="bar"><i style="width:'+pct+'%"></i></div></div></div>'+
+    '<p class="note">ابدئي بالإحماء (8 دقائق) من صفحة «الجدول». الأوزان بالرطل (lb).</p>'+
+    '<div class="legend" style="margin-top:8px"><span><i style="background:var(--fig);opacity:.25"></i>وضع البداية</span><span><i style="background:var(--amber)"></i>الجزء الذي يتحرّك</span><span><i style="background:var(--accent)"></i>اتجاه الحركة</span></div>';
+  h+='<div style="display:flex;flex-direction:column;gap:18px;margin-top:14px">';
+  list.forEach(function(e,ix){
+    var prev=lastWeight(e.id,S.week), sets=getSets(S.week,e.id);
+    h+='<article class="card"><div class="card-top"><div class="fig">'+svg(FIG[e.id](),e.ar)+'</div><div class="info">'+
+      '<span class="idx">التمرين <span class="num">'+(ix+1)+'</span></span><h3>'+e.ar+'</h3><span class="en">'+e.en+'</span>'+
+      '<div class="chips">'+e.mus.map(function(m){return '<span class="chip m">'+m+'</span>';}).join("")+'</div>'+
+      '<ol class="steps">'+e.steps.map(function(s){return '<li>'+s+'</li>';}).join("")+'</ol>'+
+      '<div class="meta"><span><b>وزن البداية:</b> '+esc(e.start).replace(/([0-9–]+ lb)/,'<span class="num">$1</span>')+'</span><span><b>البديل:</b> '+e.swap+'</span></div>'+
+      '<a class="video" href="https://www.youtube.com/results?search_query='+encodeURIComponent(e.q)+'" target="_blank" rel="noopener">▶ شاهدي فيديو للحركة</a>'+
+      '</div></div>';
+    h+='<div class="log"><div class="log-head"><b>سجّلي '+(e.time?'الثواني':'الوزن والعدّات')+'</b><span class="muted">'+
+      (e.time?'الهدف: <span class="num">'+W.plank+'</span> ثانية':(prev?'آخر وزن: <span class="num">'+prev+' lb</span>':'الهدف: <span class="num">'+W.reps+'</span> عدّة'))+'</span></div>';
+    for(var i=0;i<W.sets;i++){
+      var s=sets[i]||{}, base=e.id+"-"+S.week+"-"+i;
+      h+='<div class="set'+(s.d?' isdone':'')+'"><label class="sl" for="v-'+base+'">المجموعة <span class="num">'+(i+1)+'</span></label>';
+      if(e.time){
+        h+='<div class="field" style="grid-column:span 2"><input id="v-'+base+'" inputmode="numeric" data-ex="'+e.id+'" data-i="'+i+'" data-k="v" value="'+esc(s.v||"")+'" placeholder="'+W.plank+'"><span>ثانية</span></div>';
+      }else{
+        h+='<div class="field"><input id="v-'+base+'" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-ex="'+e.id+'" data-i="'+i+'" data-k="v" value="'+esc(s.v||"")+'" placeholder="'+(prev||"lb")+'" aria-label="الوزن للمجموعة '+(i+1)+'"><span>lb</span></div>'+
+           '<div class="field"><input id="r-'+base+'" inputmode="numeric" enterkeyhint="done" autocomplete="off" data-ex="'+e.id+'" data-i="'+i+'" data-k="r" value="'+esc(s.r||"")+'" placeholder="'+W.reps.split("–")[0]+'" aria-label="العدّات للمجموعة '+(i+1)+'"><span>عدّة</span></div>';
+      }
+      h+='<button class="tick" id="t-'+base+'" data-ex="'+e.id+'" data-i="'+i+'" aria-pressed="'+(!!s.d)+'" aria-label="تمّت المجموعة '+(i+1)+'">'+TICK+'</button></div>';
+    }
+    h+='</div></article>';
+  });
+  h+='</div>';
+  return h;
+}
+
+/* ---------- render: plan & tips ---------- */
+var CK=[["walk5","مشي على جهاز المشي أو الدراجة 5 دقائق بسرعة سهلة"],["arms","دوران الذراعين: 10 للأمام و10 للخلف"],["squat","10 قرفصاء إلى المقعد بوزن الجسم"],["light","مجموعة خفيفة من أول تمرين (نصف الوزن تقريباً)"]];
+var CD=[["c1","تمدّد الصدر عند إطار الباب"],["c2","تمدّد خلف الفخذ جلوساً"],["c3","تمدّد أمام الفخذ وقوفاً (استندي على الحائط)"],["c4","وضعية الطفل على السجادة"]];
+function checklist(items){return '<div class="check">'+items.map(function(c){var on=!!S.ck[c[0]];return '<button id="ck-'+c[0]+'" data-ck="'+c[0]+'" aria-pressed="'+on+'"><span class="box">'+TICK+'</span><span>'+c[1]+'</span></button>';}).join("")+'</div>';}
+
+function renderPlan(){
+  var U='<td class="lift">علوي</td>',Lo='<td class="lift">سفلي</td>',Wk='<td class="walk">مشي</td>',Rs='<td>راحة</td>',WR='<td>مشي أو راحة</td>';
+  var days=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
+  var h='<div style="display:flex;flex-direction:column;gap:18px">';
+  h+='<section class="panel"><h2>الجدول الأسبوعي</h2><p>بدّلي بين اليومين. اتركي يوم راحة على الأقل بين جلسات الأوزان.</p>'+
+   '<div class="scroll"><table><thead><tr><th>الأسبوع</th>'+days.map(function(d){return '<th>'+d+'</th>';}).join("")+'</tr></thead><tbody>'+
+   '<tr><td><span class="num">1–2</span></td>'+U+Wk+Rs+Lo+Wk+Wk+WR+'</tr>'+
+   '<tr><td><span class="num">3, 5</span></td>'+U+Wk+Lo+Wk+U+Wk+Rs+'</tr>'+
+   '<tr><td><span class="num">4, 6</span></td>'+Lo+Wk+U+Wk+Lo+Wk+Rs+'</tr></tbody></table></div>'+
+   '<p class="note">الأسبوعان <span class="num">1–2</span>: جلستان فقط. من الأسبوع <span class="num">3</span> أضيفي جلسة ثالثة إذا شعرتِ بالراحة. جلستان في الأسبوع ما زالت مفيدة.</p>'+
+   '<p class="note">المشي <span class="num">3–4</span> مرات في الأسبوع بسرعة تسمح لكِ بالكلام. بعد يوم الأرجل يكفي مشي أقصر أو أبطأ.</p></section>';
+  h+='<section class="panel"><h2>الجلسة: <span class="num">45</span> دقيقة</h2><div class="scroll"><table><tbody>'+
+   '<tr><td>الإحماء</td><td><span class="num">8</span> دقائق</td></tr><tr><td><span class="num">5</span> تمارين</td><td><span class="num">30–32</span> دقيقة</td></tr><tr><td>التمدّد</td><td><span class="num">5</span> دقائق</td></tr></tbody></table></div></section>';
+  h+='<section class="panel"><h2>الإحماء</h2>'+checklist(CK)+'<h2 style="margin-top:6px">التمدّد في النهاية</h2><p class="note">اثبتي <span class="num">30</span> ثانية في كل تمدّد.</p>'+checklist(CD)+
+   '<button class="btn" id="ck-reset">ابدئي جلسة جديدة (امسحي العلامات)</button></section>';
+  h+='<section class="panel"><h2>مقياس الجهد</h2><div class="scale"><div><b class="num">5</b>سهل</div><div class="hi"><b class="num">7</b>صعب لكن الحركة نظيفة</div><div><b class="num">9</b>على وشك التوقّف</div></div>'+
+   '<p>معظم المجموعات بين <span class="num">6</span> و<span class="num">7</span>. أنهي كل مجموعة ومعكِ <span class="num">2–3</span> عدّات إضافية «في الخزّان».</p></section>';
+  h+='<section class="panel"><h2>قبل أن تبدئي</h2><ul class="tips">'+
+   '<li><b>استشيري الطبيب أولاً.</b> خاصة مع ضغط الدم المرتفع أو مشاكل القلب أو ألم المفاصل.</li>'+
+   '<li><b>تنفّسي.</b> أخرجي النفس عند الدفع أو السحب. لا تحبسي النفس أبداً.</li>'+
+   '<li><b>الألم أم المجهود؟</b> حرقة العضلة طبيعية. الألم الحاد أو ألم المفصل ليس طبيعياً. أوقفي التمرين.</li>'+
+   '<li><b>متى تزيدين الوزن؟</b> إذا كانت كل المجموعات بجهد <span class="num">6</span> أو أقل، زيدي لوحاً واحداً في المرة القادمة.</li>'+
+   '<li><b>الإجهاد طبيعي.</b> في أول أسبوعين قد تشعرين بألم عضلي لمدة يوم أو يومين. المشي يساعد.</li>'+
+   '<li><b>اطلبي المساعدة.</b> اسألي موظفي النادي عن ضبط المقعد في كل جهاز.</li>'+
+   '<li><b>بعد الأسبوع <span class="num">6</span>:</b> خذي أسبوعاً خفيفاً، ثم كرّري الخطة بالأوزان الجديدة.</li></ul></section>';
+  h+='</div>';
+  return h;
+}
+
+/* ---------- render: progress ---------- */
+function renderProgress(){
+  var h='<div style="display:flex;flex-direction:column;gap:18px"><section class="panel"><h2>أعلى وزن كل أسبوع</h2>'+
+   '<p class="note">الأرقام بالرطل (lb). البلانك بالثواني. الأخضر يعني أنكِ زدتِ عن الأسبوع السابق.</p>'+
+   '<div class="scroll"><table class="prog"><thead><tr><th>التمرين</th>';
+  for(var w=1;w<=6;w++)h+='<th>أسبوع <span class="num">'+w+'</span></th>';
+  h+='</tr></thead><tbody>';
+  ALL.forEach(function(e){
+    h+='<tr><td>'+e.ar+'</td>';var prev=0;
+    for(var w=1;w<=6;w++){var b=bestOf(w,e.id);h+='<td class="num'+(b&&prev&&b>prev?' up':'')+(w===S.week?' today':'')+'">'+(b||'–')+'</td>';if(b)prev=b;}
+    h+='</tr>';
+  });
+  h+='</tbody></table></div></section>';
+  h+='<section class="panel"><h2>نسخة احتياطية</h2><p>السجل محفوظ على هذا الجهاز وهذا المتصفح فقط. انسخيه وأرسليه لنفسك أو لابنك من وقت لآخر.</p>'+
+   '<button class="btn" id="copy">انسخي السجل</button><textarea id="copybox" readonly hidden></textarea></section></div>';
+  return h;
+}
+
+function logText(){
+  var out=["خطة ماما للقوة — السجل"];
+  for(var w=1;w<=6;w++){var lines=[];
+    ALL.forEach(function(e){var s=getSets(w,e.id).filter(function(x){return x&&(x.v||x.r);});
+      if(s.length)lines.push("  "+e.ar+": "+s.map(function(x){return e.time?(x.v||"?")+"s":(x.v||"?")+" lb × "+(x.r||"?");}).join(" , "));});
+    if(lines.length){out.push("الأسبوع "+w+":");out=out.concat(lines);}
+  }
+  return out.join("\n");
+}
+
+/* ---------- main render ---------- */
+function render(){
+  renderWeeks();
+  document.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected",String(t.dataset.tab===S.tab));});
+  var v=$("#view");
+  v.innerHTML = S.tab==="upper"?renderDay("upper"):S.tab==="lower"?renderDay("lower"):S.tab==="plan"?renderPlan():renderProgress();
+}
+function refreshMeters(){ // light update without re-rendering inputs
+  renderWeeks();
+  if(S.tab==="upper"||S.tab==="lower"){var d=dayDone(S.week,EX[S.tab]);var m=$(".meter");if(m){m.querySelector("span").textContent=d.got+" / "+d.need;m.querySelector("i").style.width=Math.round(d.got/d.need*100)+"%";}}
+}
+
+/* ---------- events ---------- */
+$("#weeks").addEventListener("click",function(ev){var b=ev.target.closest(".wk");if(!b)return;S.week=+b.dataset.w;save();render();});
+$("#tabs").addEventListener("click",function(ev){var b=ev.target.closest(".tab");if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo({top:$("#tabs").offsetTop-10,behavior:"smooth"});});
+$("#view").addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||!t.dataset.ex)return;
+  var clean=t.value.replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);}).replace(/[^0-9.]/g,"");
+  if(clean!==t.value)t.value=clean;
+  cell(S.week,t.dataset.ex,+t.dataset.i)[t.dataset.k]=clean;save();});
+$("#view").addEventListener("click",function(ev){
+  var t=ev.target.closest(".tick");
+  if(t){var c=cell(S.week,t.dataset.ex,+t.dataset.i);
+    var row=t.closest(".set"),inp=row.querySelector('input[data-k="v"]');
+    if(!c.d&&!c.v&&inp&&inp.placeholder&&/^[0-9.]+$/.test(inp.placeholder)){c.v=inp.placeholder;inp.value=c.v;}
+    var rinp=row.querySelector('input[data-k="r"]');if(!c.d&&rinp&&!c.r){c.r=rinp.placeholder;rinp.value=c.r;}
+    c.d=!c.d;t.setAttribute("aria-pressed",String(c.d));row.classList.toggle("isdone",c.d);save();refreshMeters();
+    if(c.d)toast("أحسنتِ! استريحي 60–90 ثانية");return;}
+  var k=ev.target.closest("[data-ck]");
+  if(k){S.ck[k.dataset.ck]=!S.ck[k.dataset.ck];k.setAttribute("aria-pressed",String(S.ck[k.dataset.ck]));save();return;}
+  if(ev.target.id==="ck-reset"){S.ck={};save();render();toast("جاهزة لجلسة جديدة");return;}
+  if(ev.target.id==="copy"){var txt=logText(),box=$("#copybox");
+    var fallback=function(){box.hidden=false;box.value=txt;box.focus();box.select();toast("حدّدي النص وانسخيه");};
+    try{navigator.clipboard.writeText(txt).then(function(){toast("تم نسخ السجل");},fallback);}catch(e){fallback();}}
+});
+
+render();
+})();
+</script>
+
+</body>
+</html>
