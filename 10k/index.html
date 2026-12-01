@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>10K Plan Tracker</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><style>
+/* VOICE: upbeat coach, clear and quick to scan
+IDEA: a running-track lane card; each session is a lane you cross off
+PICTURE: big sessions-done number and a mileage bar running toward the 10K
+COLOUR and TYPE: track red field, white lane lines, sun-yellow accent; Barlow Condensed + Inter
+LAYOUT: tab row on top, red header band per tab, then lists and exercise cards, phone first */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f5,#14100e);--ink:light-dark(#1c1412,#f3ece8);--mut:light-dark(#6d605a,#b3a59e);--card:light-dark(#ffffff,#1f1916);--line:light-dark(#eadfd8,#3a2f2a);--red:light-dark(#b9412b,#e0674f);--band:light-dark(#b9412b,#6f2617);--sun:#ffc93c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:900px;margin:0 auto}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs button{flex:none;font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}
+.hero{background:var(--band) repeating-linear-gradient(90deg,transparent 0 79px,rgba(255,255,255,.14) 79px 81px);color:#fff}
+.hero h1{font-size:clamp(32px,6vw,48px);text-wrap:balance}
+.hero p{margin:8px 0 0;max-width:62ch;opacity:.92}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.meta span{background:rgba(0,0,0,.22);border-radius:8px;padding:6px 10px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px;margin-top:20px;align-items:end}
+.big{font-size:clamp(48px,10vw,72px)}
+.lbl{font-size:14px;opacity:.85}
+.bar{height:16px;border-radius:8px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:8px;transition:width .4s}
+.next{margin-top:18px;background:rgba(0,0,0,.22);border-radius:10px;padding:10px 14px;font-size:15px}
+.start{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:16px;font-size:14px}
+.start input{font:16px Inter,sans-serif;min-height:44px;padding:6px 10px;border-radius:8px;border:0}
+section{margin-top:28px}
+h2{font-size:30px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:3px solid var(--red);padding-bottom:6px;margin-bottom:4px}
+h2 small{font:600 14px Inter,sans-serif;color:var(--mut);white-space:nowrap}
+h3{font-size:22px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.ck{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.ck input{appearance:none;width:28px;height:28px;border:2px solid var(--red);border-radius:50%;margin:0;cursor:pointer;display:grid;place-items:center}
+.ck input:checked{background:var(--red)}
+.ck input:checked::after{content:"";width:8px;height:14px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.day{font-size:13px;color:var(--mut);white-space:nowrap}
+.t{font-weight:600}
+.link{all:unset;cursor:pointer;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;min-height:28px}
+.sub{font-size:14px;color:var(--mut)}
+.mi{font:700 22px "Barlow Condensed",sans-serif;color:var(--red);white-space:nowrap;padding-top:8px}
+.row.rest .t{color:var(--mut);font-weight:400}
+.row.done .t,.row.done .link{text-decoration:line-through;text-decoration-color:var(--red);opacity:.7}
+.row.goal{background:light-dark(#fff6dc,#2c2412);border-radius:10px}
+.note{grid-column:2/4;font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:12px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.step b{display:block;font:700 20px "Barlow Condensed",sans-serif;color:var(--red)}
+ul.cues{padding-left:20px;margin:10px 0}ul.cues li{margin:6px 0}
+.ex{padding:16px 0;border-bottom:1px solid var(--line)}
+.ex .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.ex .reps{font-weight:600;color:var(--red);white-space:nowrap}
+.ex p{margin:4px 0 10px;color:var(--mut);font-size:15px}
+.logs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.logs label{font-size:12px;color:var(--mut);display:grid;gap:2px}
+.logs input{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.foot{font-size:13px;color:var(--mut);margin-top:28px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head><body><main id="app"></main>
+<script type="application/json" id="state">{"start":"2026-12-07","done":{},"notes":{},"log":{},"t":0}</script>
+<script>{
+const SRC=document.currentScript.textContent;
+const CSS=document.querySelector('style').textContent;
+const FONT='<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">';
+let S;try{S=JSON.parse(document.getElementById('state').textContent)}catch(e){S={}}
+const fix=()=>{S.done=S.done||{};S.notes=S.notes||{};S.log=S.log||{};S.start=S.start||'2026-12-07';S.t=S.t||0};fix();
+const KEY='tenk-tracker-v1';
+try{const L=JSON.parse(localStorage.getItem(KEY)||'null');if(L&&L.t>S.t){S=L;fix()}}catch(e){}
+let art=null,timer=null;
+const WEEKS=[1,2,3],DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const RUN={
+easy:{tab:'easy-run',d:0,t:'Easy run',when:'Mondays · 30-45 min',why:'Builds your aerobic base. Most of your fitness comes from easy miles.',
+ warm:'5 min brisk walk.',cool:'5 min walk. Then stretch calves, hamstrings and hips.',pace:'13:00-14:00 per mile. You can talk in full sentences.',
+ wk:{1:[2,'Run 4 min, walk 1 min. Repeat 5 times (about 25 min).'],2:[3,'Run 5 min, walk 1 min. Repeat 6-7 times (about 40 min).'],3:[3,'Run 6 min, walk 1 min. Repeat 6 times (about 40 min). Run nonstop if it feels easy.']},
+ cues:['Slow is correct. If you breathe hard, slow down or walk.','Take short, quick steps. Land under your hips, not out in front.','Relax your shoulders, jaw and hands.','Start every walk break on time, even when you feel good.']},
+strides:{tab:'strides',d:2,t:'Run + strides',when:'Wednesdays · 30-40 min',why:'Easy running plus short fast bursts. Strides teach good form and quick legs without tiring you.',
+ warm:'5 min brisk walk.',cool:'5 min walk. Then stretch calves and hips.',pace:'Easy part: 13:00-14:00 per mile. Strides: quick and smooth, about 80% effort. Not a sprint.',
+ wk:{1:[2,'Run 4 / walk 1 for 2 miles. Then 4 strides: 15 sec fast, 45 sec walk.'],2:[3,'Run 5 / walk 1 for 3 miles. Then 6 strides: 15 sec fast, 45 sec walk.'],3:[2,'Easy 2 miles, run 6 / walk 1. Then 4 strides. Stay fresh for Saturday.']},
+ cues:['Do strides on flat, smooth ground.','Build speed over the first 5 seconds, hold it, then ease off.','Stand tall, drive your arms, land light.','Walk until your breathing settles before the next one.']},
+long:{tab:'long-run',d:5,t:'Long run',when:'Saturdays · 40-90 min',why:'The key run of the week. It builds the endurance to cover 10K.',
+ warm:'5 min brisk walk.',cool:'5-10 min walk. Stretch, drink water, eat within 1 hour.',pace:'13:30-14:00 per mile. Slower is fine.',
+ wk:{1:[3,'Run 4 / walk 1 (about 40 min).'],2:[4.5,'Run 5 / walk 1 (about 60 min). Bring water.'],3:[6.2,'10K GOAL RUN: run 6 / walk 1 (about 85-90 min). Water every 20 min, gel at 45 min.']},
+ cues:['Start slower than you think. Miles 1-3: hold back.','Eat a light meal 2-3 hours before, like toast, peanut butter and a banana.','If you run over 45 min, sip water every 20 min.','In the last 2 miles, shorten walk breaks only if you feel good.']}};
+const LIFT={
+a:{tab:'lift-a',d:1,t:'Leg day (back-friendly)',when:'Tuesdays · 45 min',why:'Your only leg day. Machines only, so your lower back stays supported and unloaded.',sets:{1:2,2:3,3:2},
+ ex:[['Lying hamstring curl','8-12','Hips pressed into the pad. Curl up, then lower slowly for 3 sec.'],
+ ['Leg press','10-12','Keep your low back and hips flat on the pad. Stop the depth before your hips start to roll up. Moderate weight only.'],
+ ['Leg extension','10-12','Sit back against the seat. Squeeze at the top for 1 sec.'],
+ ['Seated calf raise','12-15','Hold the bottom stretch for 3 sec. Strong calves protect your shins and Achilles.'],
+ ['Adductor machine','12','Sit tall against the pad. Move slowly on the way out.'],
+ ['Abductor machine','15','Push your knees out and pause 1 sec. Builds hip stability for running.'],
+ ['Dead bug','10 each side','Replaces cable crunch. Low back stays pressed to the floor the whole time.'],
+ ['Pallof press','10 each side','Replaces oblique rotations. Cable at chest height. Press out, hold 2 sec, don\'t let it twist you.']]},
+b:{tab:'lift-b',d:3,t:'Upper A: chest, back, shoulders',when:'Thursdays · 45 min',why:'Same moves as your program\'s Upper A, with back-supported options.',sets:{1:2,2:3,3:2},
+ ex:[['Bench press (dumbbell or machine)','8-10','Feet flat, glutes on the bench. Only a small natural arch.'],
+ ['Upper chest fly (low to high)','10-12','Staggered stance, abs braced. Cable path from waist to above your head.'],
+ ['Single-arm lat pulldown','10','Sit tall. Keep the elbow close to your body.'],
+ ['Seated machine row','10','Chest stays on the pad. Don\'t arch off it.'],
+ ['Seated machine shoulder press','8-10','Back flat against the pad. Don\'t lean back.'],
+ ['Lying cable lateral raise','12','Lie on the cable row bench. Your back is fully supported.'],
+ ['Single-arm cable pushdown','12','Brace your free hand on the cable pillar.'],
+ ['Seated EZ-bar or DB curl','10','Replaces standing EZ curl. Sit with your back against the bench. No swinging.'],
+ ['Gripper','8-12','Squeeze hard, hold 1 sec at the top.']]},
+c:{tab:'lift-c',d:4,t:'Upper B: back, arms, grip',when:'Fridays · 40 min',why:'Same moves as your program\'s Upper B. Upper body only, so your legs are fresh for the long run tomorrow.',sets:{1:2,2:3,3:2},
+ ex:[['Chest-supported T-bar row','10','Chest stays on the pad. No back arch.'],
+ ['Pull-ups (bodyweight or assisted)','6-10','No added weight for now. No swinging or arching.'],
+ ['Incline machine press','8-10','Elbows slightly tucked. Back flat on the pad.'],
+ ['Pec dec','12','Flatten your back against the pad. Don\'t round your shoulders.'],
+ ['DB preacher curl','10','Full stretch at the bottom. Slow down.'],
+ ['JM press','8-10','Lying on a bench, so your back is supported. Push with the triceps, not the chest.'],
+ ['Dead hang','10-30 sec','Relax and let your spine stretch. Good for your back.'],
+ ['Bird dog','10 each side','On hands and knees. Reach the opposite arm and leg. Hold 2 sec. Keep hips level.']]}};
+const EFF={1:'Leave 3 reps in the tank.',2:'Add a little weight. Leave 2 reps.',3:'Lighter. Leave 3-4 reps. Stay fresh for the 10K.'};
+const effort=(k,w)=>EFF[w];
+const SAFE=['Stop any exercise that causes back pain. Mild muscle burn is fine; sharp or nerve pain is not.','No barbell on your back, no deadlifts, no heavy hinges for now.','Brace your abs before every rep, like you are about to be poked in the stomach.','Use machines and pads that support your back.','If the pain lasts or spreads to your leg, see a doctor or physical therapist.'];
+const TABS=[['overview','Overview'],['easy-run','Easy run'],['strides','Strides'],['long-run','Long run'],['lift-a','Leg day'],['lift-b','Upper A'],['lift-c','Upper B']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateOf=(w,d)=>{const p=String(S.start).split('-').map(Number);if(p.length<3||p.some(isNaN))return '';return new Date(p[0],p[1]-1,p[2]+(w-1)*7+d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+function week(w){const a=[];
+for(const k in RUN){const r=RUN[k];a.push({d:r.d,k:'run',tab:r.tab,t:w==3&&k=='long'?'10K goal run':r.t,mi:r.wk[w][0],sub:r.wk[w][1],goal:w==3&&k=='long'})}
+for(const k in LIFT){const l=LIFT[k];a.push({d:l.d,k:'lift',tab:l.tab,t:l.t,sub:l.sets[w]+' sets. '+effort(k,w)})}
+a.push({d:6,k:'rest',t:'Rest',sub:'Or an easy 20-30 min walk.'});return a.sort((x,y)=>x.d-y.d)}
+function stats(){let n=0,dn=0,mi=0,tm=0,next=null;
+for(const w of WEEKS)for(const s of week(w)){if(s.k=='rest')continue;n++;if(s.mi)tm+=s.mi;
+if(S.done[w+'-'+s.d]){dn++;if(s.mi)mi+=s.mi}else if(!next)next={w,s}}
+return{n,dn,mi:Math.round(mi*10)/10,tm:Math.round(tm*10)/10,next}}
+function row(w,s,o){const id=w+'-'+s.d,dn=!!S.done[id];
+return `<div class="row${dn?' done':''}${s.k=='rest'?' rest':''}${s.goal?' goal':''}">`+
+(s.k=='rest'?'<span></span>':`<label class="ck"><input type="checkbox" data-id="${id}" ${dn?'checked':''} aria-label="Done: week ${w} ${DAYS[s.d]} ${esc(s.t)}"></label>`)+
+`<div><div class="day">${o.wk?'Week '+w+' · ':''}${DAYS[s.d]} · ${esc(dateOf(w,s.d))}</div>`+
+(o.link&&s.tab?`<button class="link" data-tab="${s.tab}">${esc(s.t)}</button>`:`<div class="t">${esc(o.wk?s.sub:s.t)}</div>`)+
+(o.wk?'':`<div class="sub">${esc(s.sub)}</div>`)+`</div><div class="mi">${s.mi?s.mi+' mi':''}</div>`+
+(o.note&&s.k!='rest'?`<input class="note" data-note="${id}" placeholder="Notes: time, how it felt" value="${esc(S.notes[id]||'')}" aria-label="Notes for week ${w} ${DAYS[s.d]}">`:'')+`</div>`}
+function overview(){const st=stats();
+const nx=st.next?`Next up: <b>Week ${st.next.w}, ${DAYS[st.next.s.d]} ${esc(dateOf(st.next.w,st.next.s.d))}</b>: ${esc(st.next.s.t)}${st.next.s.mi?' ('+st.next.s.mi+' mi)':''}`:'<b>All done. You ran your 10K!</b>';
+let h=`<div class="band hero"><div class="wrap"><h1>3 weeks to 10K</h1>
+<div class="stats"><div><div class="big">${st.dn}<span style="font-size:.5em"> / ${st.n}</span></div><div class="lbl">sessions done</div></div>
+<div><div class="big">${st.mi}<span style="font-size:.5em"> / ${st.tm} mi</span></div><div class="bar" role="progressbar" aria-label="Miles run" aria-valuemin="0" aria-valuemax="${st.tm}" aria-valuenow="${st.mi}"><i style="width:${st.tm?st.mi/st.tm*100:0}%"></i></div><div class="lbl">miles run</div></div></div>
+<div class="next">${nx}</div>
+<label class="start">Plan starts on (a Monday): <input type="date" id="start" value="${esc(S.start)}"></label></div></div>
+<div class="band" style="padding-top:0"><div class="wrap">`;
+for(const w of WEEKS){const ss=week(w);h+=`<section><h2>Week ${w}<small>${Math.round(ss.reduce((a,s)=>a+(s.mi||0),0)*10)/10} mi of running</small></h2>${ss.map(s=>row(w,s,{link:1})).join('')}</section>`}
+return h+`<p class="foot">Tap a workout name to see its full details. Easy pace = you can talk in full sentences. Sharp pain: stop and rest 2 days.</p></div></div>`}
+function head(t,when,why,extra){return `<div class="band hero"><div class="wrap"><h1>${esc(t)}</h1><p>${esc(why)}</p><div class="meta"><span>${esc(when)}</span>${extra||''}</div></div></div>`}
+function runTab(k){const r=RUN[k],ss=WEEKS.map(w=>[w,week(w).find(s=>s.d==r.d)]);
+return head(r.t,r.when,r.why,`<span>Pace: ${esc(r.pace)}</span>`)+`<div class="band" style="padding-top:0"><div class="wrap">
+<section><h2>How to do it</h2><div class="steps"><div class="step"><b>1. Warm up</b>${esc(r.warm)}</div><div class="step"><b>2. Main set</b>See this week's plan below.</div><div class="step"><b>3. Cool down</b>${esc(r.cool)}</div></div></section>
+<section><h2>Week by week</h2>${ss.map(([w,s])=>row(w,s,{wk:1,note:1})).join('')}</section>
+<section><h2>Coach cues</h2><ul class="cues">${r.cues.map(c=>'<li>'+esc(c)+'</li>').join('')}</ul></section></div></div>`}
+function liftTab(k){const l=LIFT[k],ss=WEEKS.map(w=>[w,week(w).find(s=>s.d==l.d)]);
+return head(l.t,l.when,l.why,`<span>Rest 60-90 sec between sets</span>`)+`<div class="band" style="padding-top:0"><div class="wrap">
+<section><h2>Before you start</h2><div class="steps"><div class="step"><b>Warm up, 8 min</b>5 min bike. Then 8 cat-cows, 10 glute bridges and 10 bird dogs each side.</div><div class="step"><b>Sets by week</b>Week 1: ${l.sets[1]} sets. Week 2: ${l.sets[2]} sets. Week 3: ${l.sets[3]} sets.</div><div class="step"><b>Effort</b>Week 1: ${esc(EFF[1])} Week 2: ${esc(EFF[2])} Week 3: ${esc(EFF[3])}</div></div></section>
+<section><h2>Exercises<small>log weight or time</small></h2>${l.ex.map((e,i)=>`<div class="ex"><div class="top"><h3>${i+1}. ${esc(e[0])}</h3><span class="reps">x ${esc(e[1])}</span></div><p>${esc(e[2])}</p><div class="logs">${WEEKS.map(w=>{const id=k+'-'+i+'-'+w;return `<label>Week ${w} · ${l.sets[w]} sets<input data-log="${id}" value="${esc(S.log[id]||'')}" placeholder="lb or sec"></label>`}).join('')}</div></div>`).join('')}</section>
+<section><h2>Back-safe rules</h2><ul class="cues">${SAFE.map(c=>'<li>'+esc(c)+'</li>').join('')}</ul></section>
+<section><h2>Sessions</h2>${ss.map(([w,s])=>row(w,s,{wk:1,note:1})).join('')}</section></div></div>`}
+const app=document.getElementById('app');
+const cur=()=>{const h=location.hash.slice(1);return TABS.some(t=>t[0]==h)?h:'overview'};
+function render(){const tab=cur();
+let body=tab=='overview'?overview():null;
+if(!body){for(const k in RUN)if(RUN[k].tab==tab)body=runTab(k);for(const k in LIFT)if(LIFT[k].tab==tab)body=liftTab(k)}
+app.innerHTML=`<nav class="tabs" role="tablist">${TABS.map(t=>`<button role="tab" data-tab="${t[0]}" aria-selected="${t[0]==tab}">${t[1]}</button>`).join('')}</nav>`+body;
+const a=app.querySelector('.tabs [aria-selected=true]');if(a)a.scrollIntoView({block:'nearest',inline:'center'})}
+const doc=()=>'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>10K Plan Tracker</title>'+FONT+'<style>'+CSS+'</'+'style></head><body><main id="app"></main>\n<script type="application/json" id="state">'+JSON.stringify(S).replace(/</g,'\\u003c')+'</'+'script>\n<script>'+SRC+'</'+'script></body></html>';
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+clearTimeout(timer);timer=setTimeout(()=>{if(art)art.publish(doc()).catch(()=>{})},1500)}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;
+if(cur()==b.dataset.tab&&location.hash)return;location.hash=b.dataset.tab});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+app.addEventListener('change',e=>{const el=e.target;
+if(el.dataset.id){if(el.checked)S.done[el.dataset.id]=true;else delete S.done[el.dataset.id];save();render();
+const again=app.querySelector(`[data-id="${el.dataset.id}"]`);if(again)again.focus()}
+else if(el.dataset.note){const v=el.value.trim();if(v)S.notes[el.dataset.note]=v;else delete S.notes[el.dataset.note];save()}
+else if(el.dataset.log){const v=el.value.trim();if(v)S.log[el.dataset.log]=v;else delete S.log[el.dataset.log];save()}
+else if(el.id=='start'&&el.value){S.start=el.value;save();render()}});
+render();
+try{if(window.claude&&window.claude.use)window.claude.use('artifact').then(a=>{art=a}).catch(()=>{})}catch(e){}
+}</script></body></html>
