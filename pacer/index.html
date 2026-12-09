@@ -51,7 +51,7 @@ h1{font:700 20px/1.1 Inter,sans-serif;margin:0}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .map p{position:absolute;inset:0;display:grid;place-content:center;margin:0;font-size:14px;color:var(--dim);text-align:center;padding:0 20px}
 .ctrl{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);z-index:2}
-.round{width:76px;height:76px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:15px;font-weight:700;padding:0}
+.round{width:84px;height:84px;font-size:14px!important;line-height:1.15;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:15px;font-weight:700;padding:0}
 .round.ghost{background:var(--soft);color:var(--ink)}#start{width:auto;min-width:76px;padding:0 26px;border-radius:40px;height:64px;background:var(--acc);color:#fff;border:0;font-size:19px}
 .ghost{background:var(--soft);border:0}
 #rst{flex-basis:100%;min-height:44px;font-size:15px}#mile.tap{flex-basis:100%;min-height:64px;background:var(--ink);color:var(--bg);font-size:20px;order:-1}
@@ -127,25 +127,28 @@ const ms=s=>{const p=String(s).trim().split(':').map(Number);return p.some(isNaN
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const fP=p=>{if(!isFinite(p)||p<=0)return'–';let m=Math.floor(p),s=Math.round((p-m)*60);if(s==60){m++;s=0}return m+':'+String(s).padStart(2,'0')};
 const sP=p=>{const t=fP(p).split(':');return t[0]+' '+(t[1]==='00'?'flat':t[1][0]==='0'?'oh '+t[1][1]:t[1])};
-const KEY='hm-pacer-v3';
+const KEY='hm-pacer-v4';
 let S=null,ac=null,wake=null,watch=null;
 
 function cfg(){return{goal:ms($('goal').value)||10560,wp:(ms($('wp').value)||990)/60,run:ms($('rl').value)||240,walk:ms($('wl').value)||60,src:$('src').value,spd:+$('spd').value||1}}
-const scale=()=>S.goal/(PT*60);
+const scale=()=>(S.goal0||S.goal)/(PT*60);
 const TR=()=>S&&S.mode==='train';
 const D=()=>TR()?S.dist:13.1;
 const segT=(sg,m)=>sg.reduce((t,[a,b,p])=>m>a?t+(Math.min(m,b)-a)*p:t,0);
-const pSec=m=>TR()?segT(S.tsegs,m)*60:planT(m)*60*scale();
-const pPace=m=>TR()?(S.tsegs.find(([a,b])=>m<b)||S.tsegs[S.tsegs.length-1])[2]:secP(m)*scale();
+const bSec=m=>TR()?segT(S.tsegs,m)*60:planT(m)*60*scale();
+const bPace=m=>TR()?(S.tsegs.find(([a,b])=>m<b)||S.tsegs[S.tsegs.length-1])[2]:secP(m)*scale();
+const pSec=m=>{const A=S.anc;if(!A)return bSec(m);return m>=A.d?A.e+(bSec(m)-bSec(A.d))*A.k:bSec(m)*A.e/bSec(A.d)};
+const pPace=m=>bPace(m)*(S.anc&&m>=S.anc.d?S.anc.k:1);
 function tplan(dist,tp){
   const T=dist*tp;let segs=[[0,dist,tp]];
   if(dist>=3){const f=tp+0.25,l=tp-1/6,mid=(T-f-l)/(dist-2);segs=[[0,1,f],[1,dist-1,mid],[dist-1,dist,l]]}
-  const fuel=[],gel=T>=60;
-  if(gel)for(let t=35;t<=T-20;t+=35)fuel.push({id:'g'+t,t:t*60,s:'Gel time. Take it with water.'});
-  if(T>=25)for(let t=22;t<=T-8;t+=22)if(!fuel.find(f=>Math.abs(f.t-t*60)<300))fuel.push({id:'d'+t,t:t*60,s:'Drink now. A few sips.'});
-  fuel.sort((a,b)=>a.t-b.t);return{segs,T,fuel}
+  return{segs,T,fuel:fuelPlan(T)}
 }
-const FU=()=>TR()?S.fuel:FUEL;
+function fuelPlan(T){const fuel=[];
+  if(T>=60)for(let t=35;t<=T-20;t+=35)fuel.push({id:'g'+t,t:t*60,s:'Gel time. Take it with water.'});
+  if(T>=25)for(let t=22;t<=T-8;t+=22)if(!fuel.find(f=>Math.abs(f.t-t*60)<300))fuel.push({id:'d'+t,t:t*60,s:'Drink now. A few sips.'});
+  return fuel.sort((a,b)=>a.t-b.t)}
+const FU=()=>TR()?S.fuel:(S.rfuel||FUEL);
 const STs=()=>TR()?[]:ST;
 function el(){if(!S)return 0;const now=S.paused?S.pausedAt:Date.now();return (now-S.t0-S.pz)/1000*S.spd}
 function dist(e){
@@ -158,20 +161,32 @@ function dist(e){
 function runTarget(e,d){
   const remPlan=pSec(D())-pSec(d);
   const avg=remPlan>300&&!(S.cap&&!S.gpsOk)?pPace(d)*(S.goal-e)/remPlan:pPace(d);
-  const R=(S.run/60)/(((S.run+S.walk)/60)/avg-(S.walk/60)/S.wp);
-  return R>0?R:NaN;
+  const rp=a=>(S.run/60)/(((S.run+S.walk)/60)/a-(S.walk/60)/S.wp);
+  const base=rp(pPace(d)),R=rp(avg);
+  return R>0&&base>0?Math.max(base-0.6,Math.min(R,base+0.5)):base>0?base-0.6:NaN;
 }
-function say(t){
-  const e=el();S.log.unshift([e,t]);S.log=S.log.slice(0,40);
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;speechSynthesis.speak(u)}catch(x){}
+let VO=null;
+function speakNow(t,rate,cut){
+  try{const ss=window.speechSynthesis;if(!ss)return;
+    if(!VO){const v=ss.getVoices()||[];VO=v.find(x=>/^en-US/i.test(x.lang)&&x.localService)||v.find(x=>/^en/i.test(x.lang))||null}
+    const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VO)u.voice=VO;u.rate=rate;u.volume=1;
+    try{ss.resume()}catch(x){}
+    if(cut&&(ss.speaking||ss.pending)){ss.cancel();setTimeout(()=>ss.speak(u),80)}else ss.speak(u);
+  }catch(x){}
 }
-function tell(t,cut){try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.1;speechSynthesis.speak(u)}catch(x){}}
+function unlock(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(x){}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(x){}
+  try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(x){}
+}
+function say(t){const e=el();S.log.unshift([e,t]);S.log=S.log.slice(0,40);speakNow(t,1.0,true)}
+function tell(t,cut){speakNow(t,1.1,cut)}
 function beep(f,n){try{if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.25;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.start(t);o.stop(t+.2)}}catch(x){}}
 const nextSt=d=>STs().find(s=>s.m>d+0.02&&!S.stDone.includes(s.m));
 
 function startWalk(t,silent,extra){
   S.phase='walk';S.ps=t;S.holdM=null;S.cf={};const e=el();let msg=extra||'';
-  if(!silent)for(const f of FU())if(f.t&&!S.fu.includes(f.id)&&e>=f.t-120){S.fu.push(f.id);msg+=' '+f.s}
+  if(!silent)for(const f of FU())if(f.t&&!S.fu.includes(f.id)&&e>=f.t-120){S.fu.push(f.id);msg+=' '+f.s;if(/gel/i.test(f.s))S.lastGel=e}
   if(!silent){beep(660,2);say(('Walk. '+msg).trim())}
 }
 function startRun(t,silent){
@@ -181,17 +196,39 @@ function startRun(t,silent){
 }
 function atStation(st,e){
   S.stDone.push(st.m);let fuel='';
-  for(const f of FU())if(f.m===st.m&&!S.fu.includes(f.id)){S.fu.push(f.id);fuel=' '+f.s}
+  for(const f of FU())if(f.m===st.m&&!S.fu.includes(f.id)){S.fu.push(f.id);fuel=' '+f.s;if(/gel/i.test(f.s))S.lastGel=e}
   const into=e-S.ps;
   if(S.phase==='run'&&(into>=90||fuel)){startWalk(e,false,'Water station, '+st.w+'.'+fuel)}
   else if(S.phase==='walk'){say('Water station, '+st.w+'. Drink while you walk.'+fuel)}
   else say('Water station. Grab a cup and keep running.'+fuel);
+}
+const spk=x=>{x=Math.round(x/60);const h=Math.floor(x/60),m=x%60;return(h?h+(h>1?' hours ':' hour '):'')+(m?m+(m>1?' minutes':' minute'):'')};
+function rebuildRaceFuel(e,d){
+  const out=[],pj=m=>e+(pSec(m)-pSec(d)),fin=pj(13.1),sts=ST.filter(x=>x.m>d+0.02&&!S.stDone.includes(x.m)).map(x=>({m:x.m,t:pj(x.m)}));
+  let t=(S.lastGel||0)+2100,k=0;
+  while(t<=fin-1200){
+    const st=sts.find(x=>x.t>=t-480&&x.t<=t+300&&!out.find(o=>o.m===x.m));
+    if(st){out.push({id:'rg'+S.re+'_'+k++,m:st.m,s:'Gel at this station, with water.',tt:st.t});t=st.t+2100}
+    else{const tt=Math.max(t,e+60);out.push({id:'rg'+S.re+'_'+k++,t:tt,s:'Gel time. Take it with water from your bottle.',tt});t=tt+2100}
+  }
+  const ev=[e,...sts.map(x=>x.t),...out.map(o=>o.tt),fin].sort((a,b)=>a-b);
+  for(let i=1;i<ev.length;i++)if(ev[i]-ev[i-1]>1500){const mid=(ev[i]+ev[i-1])/2;out.push({id:'rs'+S.re+'_'+i,t:mid,s:'Sip from your bottle.',tt:mid})}
+  S.rfuel=out.sort((a,b)=>a.tt-b.tt);
+}
+function replan(e,d){
+  if(S.done||d<1||d>D()-1||(S.cap&&!S.gpsOk)||d-(S.lastRe||0)<0.99)return'';
+  const dl=pSec(d)-e;if(Math.abs(dl)<300)return'';
+  const ng=Math.round((S.goal-dl)/60)*60,k=(ng-e)/(bSec(D())-bSec(d));S.anc={e,d,k};S.goal=ng;S.re=(S.re||0)+1;S.lastRe=d;
+  if(TR())S.fuel=fuelPlan(ng/60);else rebuildRaceFuel(e,d);
+  const nx=FU().find(f=>!S.fu.includes(f.id)&&/gel/i.test(f.s));
+  return 'You are '+spk(Math.abs(dl))+(dl<0?' behind':' ahead of')+' plan. New target finish '+spk(ng)+'. Run segments at '+sP(runTarget(e,d))+'. Water and gel reminders updated.'+(nx?' Next gel '+(nx.m?'at mile '+nx.m:'at '+spk(nx.t))+'.':'');
 }
 function mileCue(M,e){
   const plan=pSec(M),dlt=plan-e,R=runTarget(e,M),prev=S.spl.filter(k=>k.m<M).pop()||{m:0,e:0};
   S.spl=S.spl.filter(k=>k.m!==M);S.spl.push({m:M,e,sp:(e-prev.e)/(M-prev.m),dl:dlt});S.spl.sort((a,b)=>a.m-b.m);
   const a=Math.abs(Math.round(dlt)),mm=Math.floor(a/60),ss=a%60;
   const ab=a<10?'Right on plan.':(mm?mm+(mm>1?' minutes ':' minute '):'')+(ss?ss+(ss>1?' seconds ':' second '):'')+(dlt>0?'ahead.':'behind.');
+  const rp=replan(e,M);if(rp){const sk=S.spl.find(k=>k.m===M);if(sk)sk.dl=0;say('Mile '+M+'. '+fmt(e).replace(/:/g,' ')+'. '+rp);return}
   say('Mile '+M+'. '+(TR()&&M>1?'Split '+sP(S.spl.find(k=>k.m===M).sp/60)+'. ':'')+fmt(e).replace(/:/g,' ')+'. '+ab+(isFinite(R)&&M<D()-0.5?' Run segments at '+sP(R)+'.':''));
 }
 function tick(){
@@ -243,10 +280,10 @@ function render(){
   $('sub').textContent=S.paused?'Paused':S.phase==='run'?'Target '+fP(R)+' /mi':'Brisk walk · drink · fuel';
   $('el').textContent=fmt(S.done?S.fe:e);$('di').textContent=d.toFixed(2);
   const dl=S.cap&&!S.gpsOk?0:pSec(d)-e;$('vs').textContent=fmt(Math.abs(dl))+(dl>=0?' up':' down');$('vs').className='num '+(dl>=0?'ahead':'behind');
-  $('rp').textContent=fP(R);$('pf').textContent=fmt(S.goal-dl);$('pfl').textContent=TR()?'Projected ('+S.dist+' mi)':'Projected finish';$('iv').textContent=fmt(S.run)+'/'+fmt(S.walk);
+  $('rp').textContent=fP(R);const pd=pSec(d);$('pf').textContent=fmt(d>0.3&&!(S.cap&&!S.gpsOk)&&pd>0?e/pd*S.goal:S.goal);$('pfl').textContent=(TR()?'Projected ('+S.dist+' mi)':'Projected finish')+' · target '+fmt(S.goal);$('iv').textContent=fmt(S.run)+'/'+fmt(S.walk);
 
   const st=nextSt(d),fu=FU().find(f=>!S.fu.includes(f.id));
-  $('next').textContent=S.done?'Race over. Great work.':'Next: '+(TR()?'mile '+(Math.floor(d)+1):st?'water at mile '+st.m+' ('+(st.m-d).toFixed(1)+' mi)':'finish line')+(fu?' · '+(fu.t?(fu.id[0]=='g'?'gel':'sip')+' at '+fmt(fu.t):'gel at mile '+fu.m):'');
+  $('next').textContent=S.done?'Race over. Great work.':'Next: '+(TR()?'mile '+(Math.floor(d)+1):st?'water at mile '+st.m+' ('+(st.m-d).toFixed(1)+' mi)':'finish line')+(fu?' · '+(fu.t?(/gel/i.test(fu.s)?'gel':/sip/i.test(fu.s)?'sip':'drink')+' at '+fmt(fu.t):'gel at mile '+fu.m):'');
   $('mile').textContent=S.gpsOk?(TR()?'Mark mile '+S.nm:'Mile '+S.nm+' marker'):(TR()?'Mile '+S.nm+' done':'Mile '+S.nm+' marker');
   $('spl').innerHTML=S.spl.length?S.spl.map(k=>'<tr><td class="num">'+k.m+'</td><td class="r num">'+fmt(k.e)+'</td><td class="r num">'+fP(k.sp/60)+'</td><td class="r num '+(k.dl>=0?'ahead':'behind')+'">'+fmt(Math.abs(k.dl))+(k.dl>=0?' up':' down')+'</td></tr>').join(''):'<tr><td colspan="4" class="small">Mile splits show here.</td></tr>';
   $('log').innerHTML=S.log.map(([t,s])=>'<li><span class="num">'+fmt(t)+'</span>'+s.replace(/[&<>]/g,'')+'</li>').join('');
@@ -255,7 +292,7 @@ function render(){
 function controls(){
   setTimeout(()=>{if(S&&S.done){$('end').hidden=true;$('pause').hidden=true}});
   $('ctrl').innerHTML='<button id="mile" class="ghost">Mile 1 marker</button><div class="mrow" id="mrow"><button id="mdn" aria-label="Previous marker number">− mile</button><button id="mup" aria-label="Next marker number">+ mile</button><button id="undo">Undo tap</button></div><button id="pause" class="round">Pause</button><button id="end" class="round ghost">Finish</button><button id="rst" class="ghost">Restart</button>';
-  $('mile').onclick=()=>{const e=el(),M=S.nm;S.mk=S.mk.filter(k=>k.m<M);S.mk.push({m:M,e});if(S.gpsOk)S.go=M-S.gd;S.lm=Math.max(S.lm,M);S.nm=Math.min(13,M+1);mileCue(M,e);const st=STs().find(s=>s.m===M&&!S.stDone.includes(s.m));if(st)atStation(st,e);render()};
+  $('mile').onclick=()=>{const e=el(),M=S.nm;S.cap=false;S.mk=S.mk.filter(k=>k.m<M);S.mk.push({m:M,e});if(S.gpsOk)S.go=M-S.gd;S.lm=Math.max(S.lm,M);S.nm=Math.min(13,M+1);mileCue(M,e);const st=STs().find(s=>s.m===M&&!S.stDone.includes(s.m));if(st)atStation(st,e);render()};
   $('mdn').onclick=()=>{S.nm=Math.max(1,S.nm-1);render()};$('mup').onclick=()=>{S.nm=Math.min(13,S.nm+1);render()};
   $('undo').onclick=()=>{const k=S.mk.pop();if(k){S.nm=k.m;S.stDone=S.stDone.filter(m=>m!==k.m)}render()};
   let rn=0,rt=null;const RS=['Restart','Restart? Tap 2 more','Tap 1 more to restart'];
@@ -264,7 +301,11 @@ function controls(){
     $('rst').textContent=RS[rn];$('rst').style.background=rn?'#d92d20':'';$('rst').style.color=rn?'#fff':'';
     rt=setTimeout(()=>{rn=0;$('rst').textContent=RS[0];$('rst').style.background='';$('rst').style.color=''},4000)};
   $('pause').onclick=()=>{if(S.paused){S.pz+=Date.now()-S.pausedAt;S.paused=false;$('pause').textContent='Pause'}else{S.paused=true;S.pausedAt=Date.now();$('pause').textContent='Resume'}render()};
-  $('end').onclick=()=>{if(S.done)return;S.done=true;S.fe=el();say('Finished in '+fmt(S.fe).replace(/:/g,' ')+'.');$('end').hidden=true;$('pause').hidden=true;render()};
+  let fn=0,ft=null;const FS=['Finish','Finish? 2 more','1 more to finish'];
+  $('end').onclick=()=>{if(S.done)return;fn++;clearTimeout(ft);
+    if(fn>=3){S.done=true;S.fe=el();say('Finished in '+fmt(S.fe).replace(/:/g,' ')+'.');$('end').hidden=true;$('pause').hidden=true;render();return}
+    $('end').textContent=FS[fn];$('end').style.background='#d92d20';$('end').style.color='#fff';
+    ft=setTimeout(()=>{fn=0;$('end').textContent=FS[0];$('end').style.background='';$('end').style.color=''},4000)};
 }
 function gps(){
   if(S.src!=='gps'||S.spd>1||!navigator.geolocation)return;
@@ -278,7 +319,7 @@ function gps(){
 async function lock(){try{wake=await navigator.wakeLock.request('screen')}catch(x){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.on){lock();tick()}});
 function begin(resume){
-  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(x){}
+  unlock();
   $('settings').style.display='none';$('tset').hidden=true;$('tabs').style.display='none';$('bandBox').hidden=TR();controls();lock();gps();
   if(!resume){say((TR()?'Training run started.':'Race clock started.')+' Run. Target '+sP(runTarget(0,0))+'. Easy first mile.');beep(1046,1)}
   else say('Resumed. '+(S.phase==='run'?'Running.':'Walking.'));
@@ -294,12 +335,16 @@ function tprev(){const tp=(ms($('tp').value)||810)/60,td=Math.max(0.5,parseFloat
    +'<div><span>Drinks</span><span>'+(d.length?d.join(', '):'None needed')+(g.length?' + water with each gel':'')+'</span></div>'
    +'<div><span>Carry</span><span>'+(d.length||g.length?(p.T>=75?'Bottle, refill if possible':'Small bottle'):'Nothing')+(g.length?' · '+g.length+' gel'+(g.length>1?'s':''):'')+'</span></div>'}
 ['tp','td'].forEach(i=>$(i).addEventListener('input',tprev));tprev();
-$('snd').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(x){}
-  beep(880,3);setTimeout(()=>tell('Sound check. If you hear this, voice cues are working. Walk in ten seconds. Three. Two. One. Run.',true),800);
-  const t=$('sndTxt');t.style.display='block';t.textContent=('speechSynthesis' in window)?'You should hear 3 beeps and a voice. No sound? Turn off the silent switch, raise the volume, and check your AirPods are connected.':'This browser has no voice support. Open the app in Safari.'};
+$('snd').onclick=()=>{unlock();speakNow('Sound check. If you hear this, voice cues are working. Walk in ten seconds. Three. Two. One. Run.',1.0,false);beep(880,3);
+  const t=$('sndTxt');t.style.display='block';let inApp=false;try{inApp=window.self!==window.top}catch(x){inApp=true}
+  const show=()=>{const ss=window.speechSynthesis,n=ss&&ss.getVoices?ss.getVoices().length:0;
+    t.textContent=(inApp?'You are inside the Claude app, which can block sound and GPS. Open the GitHub link in Safari. ':'')
+      +(ss?'Voice engine: on ('+n+' voices'+(ss.speaking?', speaking now':'')+'). ':'Voice engine: missing. Open in Safari. ')
+      +'Beeps: '+(ac?ac.state:'off')+'. No sound? Turn off the silent switch, turn the volume up, and check your AirPods are connected. Then tap Test sound again.'};
+  show();setTimeout(show,1500)};
 $('tRace').onclick=()=>setMode('race');$('tTrain').onclick=()=>setMode('train');
 $('start').onclick=()=>{const c=cfg();const tp=(ms($('tp').value)||810)/60,td=Math.max(0.5,parseFloat($('td').value)||6),pl=tplan(td,tp),fuel=pl.fuel;
-  S={mode,tp,dist:td,fuel,tsegs:pl.segs,spl:[],trk:[],dd:false,on:true,t0:Date.now(),pz:0,paused:false,goal:c.goal,wp:c.wp,run:c.run,walk:c.walk,src:c.src,spd:c.spd,phase:'run',ps:0,holdM:null,mk:[],nm:1,lm:0,fu:[],stDone:[],nd:[],log:[],gd:0,go:0,gpsOk:false,lp:null,fin:false,done:false};if(mode==='train')S.goal=Math.round(pl.T*60);begin(false)};
+  S={goal0:0,anc:null,mode,tp,dist:td,fuel,tsegs:pl.segs,spl:[],trk:[],dd:false,on:true,t0:Date.now(),pz:0,paused:false,goal:c.goal,wp:c.wp,run:c.run,walk:c.walk,src:c.src,spd:c.spd,phase:'run',ps:0,holdM:null,mk:[],nm:1,lm:0,fu:[],stDone:[],nd:[],log:[],gd:0,go:0,gpsOk:false,lp:null,fin:false,done:false};if(mode==='train')S.goal=Math.round(pl.T*60);S.goal0=S.goal;begin(false)};
 $('band').innerHTML=Array.from({length:13},(_,i)=>i+1).concat([13.1]).map(m=>{const st=ST.find(s=>s.m===m),fu=FUEL.filter(f=>f.m===m),n=NOTES.filter(x=>Math.floor(x.m)===Math.floor(m)&&m!==13.1);
   return'<tr><td class="num">'+(m===13.1?'Finish':m)+'</td><td class="r num">'+fmt(planT(m)*60)+'</td><td>'+[st?st.w:'',...fu.map(f=>'Gel'),...n.map(x=>x.s.split('.')[0])].filter(Boolean).join(' · ')+'</td></tr>'}).join('');
 try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&old.on&&!old.done&&old.spl&&old.trk&&(Date.now()-old.t0)<5*3600e3){
