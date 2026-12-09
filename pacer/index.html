@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half Marathon Pacer</title>
+<meta name="claude:search" content="A run/walk pacing coach for a half marathon and training runs. It times run and walk intervals with spoken countdowns, reminds you when to drink and take gels, tracks distance and pace by GPS, and re-computes the pace you need each mile. Clean white run-recording screen with big numbers, an orange interval banner and a route trace, like a fitness tracking app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: run-recording app, terse, readable mid-stride
+IDEA: the recording screen of a fitness tracker
+PICTURE: orange interval banner plus huge stacked metrics and a route trace
+COLOUR: white ground, orange accent for running, slate blue for walking
+TYPE: Inter heavy numerals; LAYOUT: one phone column, round controls at thumb reach */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--card:light-dark(#ffffff,#1e1e1e);--soft:light-dark(#f2f2f0,#262626);--ink:light-dark(#242428,#f2f2f2);--dim:light-dark(#6d6d78,#a6a6ad);--acc:#fc4c02;--walk:#2d5d8a;--line:light-dark(#e6e6e6,#2c2c2c)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.num{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+h1{font:700 20px/1.1 Inter,sans-serif;margin:0}
+.badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--dim)}
+.badge.on{background:#e3f6e8;color:#137a2f}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0;background:var(--soft);padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;min-height:40px;color:var(--dim)}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.iv{border-radius:14px;background:var(--acc);color:#fff;padding:12px 16px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px}
+.walking .iv{background:var(--walk)}
+#phase{font:800 22px/1 Inter,sans-serif;letter-spacing:.04em}
+#count{font-size:clamp(52px,15vw,72px);line-height:.9;grid-row:span 2;text-align:right}
+#sub{font-size:14px;opacity:.9}
+.bar{grid-column:1/-1;height:6px;border-radius:9px;background:rgba(255,255,255,.3);margin-top:8px;overflow:hidden}
+#bar{height:100%;width:100%;background:#fff;transition:width .25s linear}
+#next{font-size:14px;color:var(--dim);padding:8px 2px}
+.big{text-align:center;padding:10px 0 4px;border-bottom:1px solid var(--line)}
+.big b,.stat b{display:block;font-size:13px;font-weight:600;color:var(--dim);text-transform:none}
+#el{font-size:clamp(64px,19vw,88px);line-height:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.stat{padding:10px 4px;text-align:center}
+.stat:nth-child(odd){border-right:1px solid var(--line)}
+.stat:nth-child(n+3){border-top:1px solid var(--line)}
+.stat .num{font-size:clamp(30px,9vw,42px);line-height:1.05;display:block}
+.ahead{color:#137a2f}.behind{color:#d92d20}
+.map{position:relative;height:150px;margin:12px 0;border-radius:14px;background:var(--soft);overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map p{position:absolute;inset:0;display:grid;place-content:center;margin:0;font-size:14px;color:var(--dim);text-align:center;padding:0 20px}
+.ctrl{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);z-index:2}
+.round{width:76px;height:76px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:15px;font-weight:700;padding:0}
+.round.ghost{background:var(--soft);color:var(--ink)}#start{width:auto;min-width:76px;padding:0 26px;border-radius:40px;height:64px;background:var(--acc);color:#fff;border:0;font-size:19px}
+.ghost{background:var(--soft);border:0}
+#rst{flex-basis:100%;min-height:44px;font-size:15px}#mile.tap{flex-basis:100%;min-height:64px;background:var(--ink);color:var(--bg);font-size:20px;order:-1}
+.mrow{display:none;gap:8px;flex-basis:100%}.mrow.tap{display:flex}.mrow button{flex:1;background:var(--soft);border:0}
+</style>
+<div class="top"><span class="badge" id="iv">4:00/1:00</span><h1>Run</h1><span class="badge" id="mode">GPS off</span></div>
+<div class="tabs" id="tabs"><button id="tRace" aria-pressed="true">Race day</button><button id="tTrain" aria-pressed="false">Training run</button></div>
+<div class="iv"><div id="phase">READY</div><div class="num" id="count">4:00</div><div id="sub">Tap Start when you cross the mat</div><div class="bar"><div id="bar"></div></div></div>
+<div id="next">Next: start the clock at the start line.</div>
+<div class="big"><b>Time</b><span class="num" id="el">0:00:00</span></div>
+<div class="stats">
+  <div class="stat"><b>Distance (mi)</b><span class="num" id="di">0.00</span></div>
+  <div class="stat"><b>Avg pace (/mi)</b><span class="num" id="ap">–</span></div>
+  <div class="stat"><b>Run at (/mi)</b><span class="num" id="rp">–</span></div>
+  <div class="stat"><b>Vs plan</b><span class="num" id="vs">0:00</span></div>
+</div>
+<div class="big" style="border:0"><b id="pfl">Projected finish</b><span class="num" id="pf" style="font-size:34px">–</span></div>
+<div class="map"><svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg><p id="mapTxt">Your route draws here once GPS has a fix.</p></div>
+<div class="ctrl" id="ctrl"><button id="start">Start race</button></div>
+
+<style>
+.set{background:var(--soft);border-radius:14px;padding:14px;margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.set input,.set select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+.set p{grid-column:1/-1;margin:0;font-size:13px;color:var(--dim)}
+h2{font:700 20px/1.2 Inter,sans-serif;margin:22px 0 8px}
+#log{list-style:none;margin:0;padding:0;font-size:14px}
+#log li{padding:6px 0;border-bottom:1px solid var(--line)}
+#log .num{display:inline-block;width:4.6em;color:var(--acc);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--dim)}
+</style>
+<div class="set" id="tset" hidden>
+  <label>Target average pace<input id="tp" value="13:30" inputmode="numeric"></label>
+  <label>Distance (miles)<input id="td" value="6" inputmode="decimal"></label>
+  <label>Gel every (min, 0 = off)<input id="tg" value="35" inputmode="numeric"></label>
+  <label>Drink every (min, 0 = off)<input id="tdr" value="22" inputmode="numeric"></label>
+  <p>Training uses the run, walk, walk pace, GPS and clock settings below. With GPS you get a voice split every mile and the run pace you need to hold your average.</p>
+</div>
+<div class="set" id="settings">
+  <label>Goal finish (h:mm:ss)<input id="goal" value="2:56:00" inputmode="numeric"></label>
+  <label>Walk pace (min/mi)<input id="wp" value="16:30" inputmode="numeric"></label>
+  <label>Run (m:ss)<input id="rl" value="4:00" inputmode="numeric"></label>
+  <label>Walk (m:ss)<input id="wl" value="1:00" inputmode="numeric"></label>
+  <label>Distance from<select id="src"><option value="gps">GPS + mile taps</option><option value="tap">Mile taps only</option></select></label>
+  <label>Clock speed<select id="spd"><option value="1">Real race (1×)</option><option value="10">Test 10×</option><option value="30">Test 30×</option></select></label>
+  <p>Hard limit is 3:00:00. Test speed lets you try the voice cues at home in a few minutes.</p>
+</div>
+
+<h2>Splits</h2><table><thead><tr><th>Mile</th><th class="r">Clock</th><th class="r">Split</th><th class="r">vs plan</th></tr></thead><tbody id="spl"><tr><td colspan="4" class="small">Mile splits show here.</td></tr></tbody></table>
+<h2>Coach log</h2>
+<ul id="log"><li class="small">Cues appear here and are spoken aloud.</li></ul>
+
+<div id="bandBox"><h2>Pace band</h2>
+<table><thead><tr><th>Mile</th><th class="r">Plan clock</th><th>On course</th></tr></thead><tbody id="band"></tbody></table>
+<p class="small">Plan is the 2:56 race plan. Plan times scale to your goal. Water at miles 1, 3, 5, 7, 9, 11, 12.</p></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SEG=[[0,1.2,13.75],[1.2,3.5,13.85],[3.5,5,13.3],[5,11,13.35],[11,13.1,13.1]];
+const ST=[{m:1,w:'Water'},{m:3,w:'Water and Gatorade'},{m:5,w:'Water'},{m:7,w:'Water, Gatorade, gels'},{m:9,w:'Water'},{m:11,w:'Water and Gatorade'},{m:12,w:'Water'}];
+const NOTES=[{m:1.2,s:'Gentle climb for two miles. Run by effort, not pace.'},{m:3.5,s:'Top of the climb. Downhill to four and a half. Stay relaxed.'},{m:4.5,s:'Short rise up to mile five.'},{m:5.15,s:'Cruise section. Gentle downhill to ten and a half.'},{m:12.1,s:'Last small rise. Stay steady.'},{m:12.5,s:'Half a mile left. Skip the walk if you feel good.'}];
+const FUEL=[{id:'g1',t:2100,s:'Gel one. Take it with water from your bottle.'},{id:'b1',t:3600,s:'Sip from your bottle.'},{id:'g2',m:5,s:'Gel two at this station, with water.'},{id:'b2',t:4800,s:'Sip from your bottle.'},{id:'g3',m:7,s:'Gel three. Take water here.'},{id:'g4',t:7800,s:'Last gel. Take it with water.'}];
+const planT=m=>SEG.reduce((t,[a,b,p])=>m>a?t+(Math.min(m,b)-a)*p:t,0); // minutes
+const secP=m=>(SEG.find(([a,b])=>m<b)||SEG[SEG.length-1])[2];
+const PT=planT(13.1);
+const ms=s=>{const p=String(s).trim().split(':').map(Number);return p.some(isNaN)?NaN:p.reduce((a,b)=>a*60+b,0)};
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const fP=p=>{if(!isFinite(p)||p<=0)return'–';let m=Math.floor(p),s=Math.round((p-m)*60);if(s==60){m++;s=0}return m+':'+String(s).padStart(2,'0')};
+const sP=p=>{const t=fP(p).split(':');return t[0]+' '+(t[1]==='00'?'flat':t[1][0]==='0'?'oh '+t[1][1]:t[1])};
+const KEY='hm-pacer-v2';
+let S=null,ac=null,wake=null,watch=null;
+
+function cfg(){return{goal:ms($('goal').value)||10560,wp:(ms($('wp').value)||990)/60,run:ms($('rl').value)||240,walk:ms($('wl').value)||60,src:$('src').value,spd:+$('spd').value||1}}
+const scale=()=>S.goal/(PT*60);
+const TR=()=>S&&S.mode==='train';
+const D=()=>TR()?S.dist:13.1;
+const pSec=m=>TR()?m*S.tp*60:planT(m)*60*scale();
+const pPace=m=>TR()?S.tp:secP(m)*scale();
+const FU=()=>TR()?S.fuel:FUEL;
+const STs=()=>TR()?[]:ST;
+function el(){if(!S)return 0;const now=S.paused?S.pausedAt:Date.now();return (now-S.t0-S.pz)/1000*S.spd}
+function dist(e){
+  const last=S.mk.length?S.mk[S.mk.length-1]:{m:0,e:0};
+  if(S.gpsOk&&S.gd>0)return Math.min(TR()?99:13.1,Math.max(last.m,S.go+S.gd));
+  const pace=last.m>0?last.e/60/last.m:pPace(0);
+  return Math.min(TR()?99:13.1,last.m+0.97,last.m+(e-last.e)/60/pace);
+}
+function runTarget(e,d){
+  const remPlan=pSec(D())-pSec(d);
+  const avg=remPlan>60?pPace(d)*(S.goal-e)/remPlan:pPace(d);
+  const R=(S.run/60)/(((S.run+S.walk)/60)/avg-(S.walk/60)/S.wp);
+  return R>0?R:NaN;
+}
+function say(t){
+  const e=el();S.log.unshift([e,t]);S.log=S.log.slice(0,40);
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;speechSynthesis.speak(u)}catch(x){}
+}
+function tell(t,cut){try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.1;speechSynthesis.speak(u)}catch(x){}}
+function beep(f,n){try{if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.25;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.start(t);o.stop(t+.2)}}catch(x){}}
+const nextSt=d=>STs().find(s=>s.m>d+0.02&&!S.stDone.includes(s.m));
+
+function startWalk(t,silent,extra){
+  S.phase='walk';S.ps=t;S.holdM=null;S.cf={};const e=el();let msg=extra||'';
+  for(const f of FU())if(f.t&&!S.fu.includes(f.id)&&e>=f.t-30){S.fu.push(f.id);msg+=' '+f.s}
+  if(!silent){beep(660,2);say(('Walk. '+msg).trim())}
+}
+function startRun(t,silent){
+  S.phase='run';S.ps=t;S.cf={};const e=el(),d=dist(e);let R=runTarget(e,d),msg='';
+  if(R<11.5&&S.walk>30){S.walk=30;S.run=270;R=runTarget(e,d);msg=' You are behind. Switching to four thirty run, thirty second walk.'}
+  if(!silent){beep(1046,1);say('Run.'+(isFinite(R)?' Target '+sP(R)+'.':'')+msg)}
+}
+function atStation(st,e){
+  S.stDone.push(st.m);let fuel='';
+  for(const f of FU())if(f.m===st.m&&!S.fu.includes(f.id)){S.fu.push(f.id);fuel=' '+f.s}
+  const into=e-S.ps;
+  if(S.phase==='run'&&into>=90){startWalk(e,false,'Water station, '+st.w+'.'+fuel)}
+  else if(S.phase==='walk'){say('Water station, '+st.w+'. Drink while you walk.'+fuel)}
+  else say('Water station. Grab a cup and keep running.'+fuel);
+}
+function mileCue(M,e){
+  const plan=pSec(M),dlt=plan-e,R=runTarget(e,M),prev=S.spl.filter(k=>k.m<M).pop()||{m:0,e:0};
+  S.spl=S.spl.filter(k=>k.m!==M);S.spl.push({m:M,e,sp:(e-prev.e)/(M-prev.m),dl:dlt});S.spl.sort((a,b)=>a.m-b.m);
+  const a=Math.abs(Math.round(dlt)),mm=Math.floor(a/60),ss=a%60;
+  const ab=a<10?'Right on plan.':(mm?mm+(mm>1?' minutes ':' minute '):'')+(ss?ss+(ss>1?' seconds ':' second '):'')+(dlt>0?'ahead.':'behind.');
+  say('Mile '+M+'. '+(TR()&&M>1?'Split '+sP(S.spl.find(k=>k.m===M).sp/60)+'. ':'')+fmt(e).replace(/:/g,' ')+'. '+ab+(isFinite(R)?' Run segments at '+sP(R)+'.':''));
+}
+function tick(){
+  if(S&&S.on&&!S.paused&&!S.done){
+    const e=el(),d=dist(e),cyc=S.run+S.walk;
+    if(e-S.ps>cyc+5){S.ps+=Math.floor((e-S.ps)/cyc)*cyc;S.phase='run';S.holdM=null}
+    if(S.phase==='run'&&e-S.ps>=S.run){
+      const over=e-S.ps-S.run;
+      if(S.holdM!=null){if(d>=S.holdM-0.02||over>150)startWalk(e,false)}
+      else{const st=nextSt(d);
+        if(over<5&&d<12.4&&st&&st.m-d<0.15){S.holdM=st.m;say('Station ahead. Keep running and walk at the station.')}
+        else if(!TR()&&d>=12.5&&!S.fin){S.ps=e;say('Skip this walk if you can. Bring it home.')}
+        else startWalk(S.ps+S.run,over>5)}
+    }else if(S.phase==='walk'&&e-S.ps>=S.walk)startRun(S.ps+S.walk,e-S.ps-S.walk>5);
+    if(S.holdM==null){
+      const len=S.phase==='run'?S.run:S.walk,left=len-(e-S.ps),nx=S.phase==='run'?'Walk':'Run',cf=S.cf||(S.cf={}),live=w=>left<=w&&left>w-2*Math.max(1,S.spd/4);
+      if(!cf.h&&live(len/2)){cf.h=1;const m=Math.round(len/2);tell('Halfway. '+(m>=60?(m%60?fmt(m).replace(':',' '):m/60+(m>=120?' minutes':' minute')):m+' seconds')+' left.')}
+      if(!cf.t&&live(10)){cf.t=1;tell(nx+' in ten seconds.')}
+      for(const n of [3,2,1])if(!cf['c'+n]&&live(n)){cf['c'+n]=1;if(S.spd>1)beep(880,1);else{tell(String(n),true);beep(880,1)}}
+    }
+    for(const st of STs())if(!S.stDone.includes(st.m)&&d>=st.m-0.02)atStation(st,e);
+    if(TR()&&d>=S.dist&&!S.dd){S.dd=true;say('Target distance done. Average pace '+sP(e/60/d)+'. Tap Finish when you stop.')}
+    if(!TR())for(const n of NOTES)if(!S.nd.includes(n.m)&&d>=n.m){S.nd.push(n.m);if(!S.mk.length||Math.abs(S.mk[S.mk.length-1].e-e)>8)say(n.s)}
+    if(S.gpsOk&&Math.floor(d)>S.lm&&Math.floor(d)<=(TR()?99:13)){S.lm=Math.floor(d);if(!S.mk.find(k=>k.m===S.lm))mileCue(S.lm,e)}
+    if(!TR()&&e>=S.goal&&!S.fin){S.fin=true;say('Goal time reached. Keep pushing to the finish.')}
+  }
+  render();
+}
+function drawMap(){
+  const t=S.trk||[];if(t.length<2)return;$('mapTxt').hidden=true;
+  let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[y,x]of t){a=Math.min(a,y);b=Math.max(b,y);c=Math.min(c,x);d=Math.max(d,x)}
+  const k=Math.cos(a*Math.PI/180),w=Math.max((d-c)*k,b-a,1e-5),px=x=>8+84*((x-c)*k)/w,py=y=>92-84*(y-a)/w;
+  const pts=t.filter((_,i)=>i%Math.ceil(t.length/600)==0||i==t.length-1).map(([y,x])=>px(x).toFixed(1)+','+py(y).toFixed(1)).join(' ');
+  const l=t[t.length-1];$('map').innerHTML='<polyline points="'+pts+'" fill="none" stroke="#fc4c02" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+px(l[1]).toFixed(1)+'" cy="'+py(l[0]).toFixed(1)+'" r="2.4" fill="#fff" stroke="#fc4c02" stroke-width="1.5"/>';
+}
+function render(){
+  const e=el(),on=S&&S.on;
+  if(!on){$('count').textContent=fmt(ms($('rl').value)||240);return}
+  const d=dist(e),len=S.phase==='run'?S.run:S.walk,left=S.holdM!=null?0:len-(e-S.ps);
+  document.body.classList.toggle('walking',S.phase==='walk');
+  $('phase').textContent=S.done?'FINISHED':S.holdM!=null?'RUN TO STATION':S.phase.toUpperCase();
+  $('count').textContent=S.done?fmt(S.fe):fmt(Math.max(0,left));
+  $('bar').style.width=(100*Math.max(0,Math.min(1,left/len)))+'%';
+  $('ap').textContent=d>0.05?fP((S.done?S.fe:e)/60/d):'–';
+  $('mode').textContent=(S.spd>1?'Test '+S.spd+'× · ':'')+(S.gpsOk?'GPS ●':'GPS off');$('mode').className='badge'+(S.gpsOk?' on':'');
+  const tap=!S.gpsOk&&!S.done;$('mile').className=tap?'tap':'ghost';$('mrow').className='mrow'+(tap?' tap':'');
+  drawMap();
+  const R=runTarget(e,d);
+  $('sub').textContent=S.paused?'Paused':S.phase==='run'?'Target '+fP(R)+' /mi':'Brisk walk · drink · fuel';
+  $('el').textContent=fmt(S.done?S.fe:e);$('di').textContent=d.toFixed(2);
+  const dl=pSec(d)-e;$('vs').textContent=fmt(Math.abs(dl))+(dl>=0?' up':' down');$('vs').className='num '+(dl>=0?'ahead':'behind');
+  $('rp').textContent=fP(R);$('pf').textContent=fmt(S.goal-dl);$('pfl').textContent=TR()?'Projected ('+S.dist+' mi)':'Projected finish';$('iv').textContent=fmt(S.run)+'/'+fmt(S.walk);
+
+  const st=nextSt(d),fu=FU().find(f=>!S.fu.includes(f.id));
+  $('next').textContent=S.done?'Race over. Great work.':'Next: '+(TR()?'mile '+(Math.floor(d)+1):st?'water at mile '+st.m+' ('+(st.m-d).toFixed(1)+' mi)':'finish line')+(fu?' · '+(fu.t?(fu.id[0]=='g'?'gel':'sip')+' at '+fmt(fu.t):'gel at mile '+fu.m):'');
+  $('mile').textContent=S.gpsOk?(TR()?'Mark mile '+S.nm:'Mile '+S.nm+' marker'):(TR()?'Mile '+S.nm+' done':'Mile '+S.nm+' marker');
+  $('spl').innerHTML=S.spl.length?S.spl.map(k=>'<tr><td class="num">'+k.m+'</td><td class="r num">'+fmt(k.e)+'</td><td class="r num">'+fP(k.sp/60)+'</td><td class="r num '+(k.dl>=0?'ahead':'behind')+'">'+fmt(Math.abs(k.dl))+(k.dl>=0?' up':' down')+'</td></tr>').join(''):'<tr><td colspan="4" class="small">Mile splits show here.</td></tr>';
+  $('log').innerHTML=S.log.map(([t,s])=>'<li><span class="num">'+fmt(t)+'</span>'+s.replace(/[&<>]/g,'')+'</li>').join('');
+  if(Date.now()-(S.sv||0)>3000){S.sv=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}}
+}
+function controls(){
+  $('ctrl').innerHTML='<button id="mile" class="ghost">Mile 1 marker</button><div class="mrow" id="mrow"><button id="mdn" aria-label="Previous marker number">− mile</button><button id="mup" aria-label="Next marker number">+ mile</button><button id="undo">Undo tap</button></div><button id="pause" class="round">Pause</button><button id="end" class="round ghost">Finish</button><button id="rst" class="ghost">Restart</button>';
+  $('mile').onclick=()=>{const e=el(),M=S.nm;S.mk=S.mk.filter(k=>k.m<M);S.mk.push({m:M,e});if(S.gpsOk)S.go=M-S.gd;S.lm=Math.max(S.lm,M);S.nm=Math.min(13,M+1);mileCue(M,e);const st=STs().find(s=>s.m===M&&!S.stDone.includes(s.m));if(st)atStation(st,e);render()};
+  $('mdn').onclick=()=>{S.nm=Math.max(1,S.nm-1);render()};$('mup').onclick=()=>{S.nm=Math.min(13,S.nm+1);render()};
+  $('undo').onclick=()=>{const k=S.mk.pop();if(k){S.nm=k.m;S.stDone=S.stDone.filter(m=>m!==k.m)}render()};
+  let rn=0,rt=null;const RS=['Restart','Restart? Tap 2 more','Tap 1 more to restart'];
+  $('rst').onclick=()=>{rn++;clearTimeout(rt);
+    if(rn>=3){try{localStorage.removeItem(KEY)}catch(x){}try{if(watch!=null)navigator.geolocation.clearWatch(watch)}catch(x){}try{speechSynthesis.cancel()}catch(x){}location.reload();return}
+    $('rst').textContent=RS[rn];$('rst').style.background=rn?'#d92d20':'';$('rst').style.color=rn?'#fff':'';
+    rt=setTimeout(()=>{rn=0;$('rst').textContent=RS[0];$('rst').style.background='';$('rst').style.color=''},4000)};
+  $('pause').onclick=()=>{if(S.paused){S.pz+=Date.now()-S.pausedAt;S.paused=false;$('pause').textContent='Pause'}else{S.paused=true;S.pausedAt=Date.now();$('pause').textContent='Resume'}render()};
+  $('end').onclick=()=>{if(S.done){if($('end').dataset.c){try{localStorage.removeItem(KEY)}catch(x){}location.reload()}else{$('end').dataset.c=1;$('end').textContent='Tap again to reset'}return}S.done=true;S.fe=el();say('Finished in '+fmt(S.fe).replace(/:/g,' ')+'.');$('end').textContent='New race';render()};
+}
+function gps(){
+  if(S.src!=='gps'||S.spd>1||!navigator.geolocation)return;
+  try{watch=navigator.geolocation.watchPosition(p=>{
+    const c=p.coords;if(c.accuracy>30||S.paused)return;S.gpsOk=true;
+    if(S.lp){const R=3958.8,r=Math.PI/180,dl=(c.latitude-S.lp[0])*r,dn=(c.longitude-S.lp[1])*r;
+      const a=Math.sin(dl/2)**2+Math.cos(S.lp[0]*r)*Math.cos(c.latitude*r)*Math.sin(dn/2)**2,mi=2*R*Math.asin(Math.sqrt(a)),dt=(p.timestamp-S.lp[2])/1000;
+      if(mi<0.003)return; if(dt>0&&mi/dt*3600<9)S.gd+=mi}
+    S.lp=[c.latitude,c.longitude,p.timestamp];if(S.trk.length<8000)S.trk.push([c.latitude,c.longitude])},()=>{S.gpsOk=false;render()},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}catch(x){S.gpsOk=false}
+}
+async function lock(){try{wake=await navigator.wakeLock.request('screen')}catch(x){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.on){lock();tick()}});
+function begin(resume){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(x){}
+  $('settings').style.display='none';$('tset').hidden=true;$('tabs').style.display='none';$('bandBox').hidden=TR();controls();lock();gps();
+  if(!resume){say((TR()?'Training run started.':'Race clock started.')+' Run. Target '+sP(runTarget(0,0))+'. Easy first mile.');beep(1046,1)}
+  else say('Resumed. '+(S.phase==='run'?'Running.':'Walking.'));
+  setInterval(tick,250);tick();
+}
+let mode='race';
+function setMode(m){mode=m;$('tRace').setAttribute('aria-pressed',m==='race');$('tTrain').setAttribute('aria-pressed',m==='train');$('tset').hidden=m!=='train';$('bandBox').hidden=m==='train';$('start').textContent=m==='train'?'Start training run':'Start race'}
+$('tRace').onclick=()=>setMode('race');$('tTrain').onclick=()=>setMode('train');
+$('start').onclick=()=>{const c=cfg();const tp=(ms($('tp').value)||810)/60,td=Math.max(0.5,parseFloat($('td').value)||6),tg=(+$('tg').value||0)*60,tdr=(+$('tdr').value||0)*60,fuel=[];
+  if(mode==='train'){for(let t=tg;tg&&t<18000;t+=tg)fuel.push({id:'g'+t,t,s:'Gel time. Take it with water.'});for(let t=tdr;tdr&&t<18000;t+=tdr)if(!fuel.find(f=>Math.abs(f.t-t)<300))fuel.push({id:'d'+t,t,s:'Drink now.'});fuel.sort((a,b)=>a.t-b.t)}
+  S={mode,tp,dist:td,fuel,spl:[],trk:[],dd:false,on:true,t0:Date.now(),pz:0,paused:false,goal:c.goal,wp:c.wp,run:c.run,walk:c.walk,src:c.src,spd:c.spd,phase:'run',ps:0,holdM:null,mk:[],nm:1,lm:0,fu:[],stDone:[],nd:[],log:[],gd:0,go:0,gpsOk:false,lp:null,fin:false,done:false};if(mode==='train')S.goal=Math.round(td*tp*60);begin(false)};
+$('band').innerHTML=Array.from({length:13},(_,i)=>i+1).concat([13.1]).map(m=>{const st=ST.find(s=>s.m===m),fu=FUEL.filter(f=>f.m===m),n=NOTES.filter(x=>Math.floor(x.m)===Math.floor(m)&&m!==13.1);
+  return'<tr><td class="num">'+(m===13.1?'Finish':m)+'</td><td class="r num">'+fmt(planT(m)*60)+'</td><td>'+[st?st.w:'',...fu.map(f=>'Gel'),...n.map(x=>x.s.split('.')[0])].filter(Boolean).join(' · ')+'</td></tr>'}).join('');
+try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&old.on&&!old.done&&old.spl&&old.trk&&(Date.now()-old.t0)<5*3600e3){
+  const b=document.createElement('button');b.textContent='Resume race in progress';b.style.cssText='flex-basis:100%;min-height:56px';$('ctrl').prepend(b);
+  b.onclick=()=>{S=old;S.lp=null;begin(true)}}}catch(x){}
+render();
+}
+</script>
+</body></html>
