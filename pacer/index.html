@@ -101,6 +101,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
   <label>Clock speed<select id="spd"><option value="1">Real race (1×)</option><option value="10">Test 10×</option><option value="30">Test 30×</option></select></label>
   <button id="snd" type="button" style="grid-column:1/-1;background:var(--card)">Test sound (AirPods or speaker)</button>
   <p id="sndTxt" style="display:none"></p>
+  <p><b>Keep the screen on.</b> iPhone pauses web apps when the phone locks or you switch apps. Start your music first, then open this app and leave it in front. Skip songs with your AirPods. The clock keeps true time and catches up when you come back.</p>
   <p>Hard limit is 3:00:00. Test speed lets you try the voice cues at home in a few minutes.</p>
 </div>
 
@@ -175,7 +176,7 @@ function speakNow(t,rate,cut){
   }catch(x){}
 }
 function unlock(){
-  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(x){}
+  try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(x){}
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(x){}
   try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(x){}
 }
@@ -232,7 +233,7 @@ function mileCue(M,e){
   say('Mile '+M+'. '+(TR()&&M>1?'Split '+sP(S.spl.find(k=>k.m===M).sp/60)+'. ':'')+fmt(e).replace(/:/g,' ')+'. '+ab+(isFinite(R)&&M<D()-0.5?' Run segments at '+sP(R)+'.':''));
 }
 function tick(){
-  if(S&&S.on&&!S.paused&&!S.done){
+  if(S&&S.on&&!S.paused&&!S.done){S.lt=Date.now();
     const e=el(),d=dist(e),cyc=S.run+S.walk,tol=Math.max(20,S.spd*1.5);
     if(e-S.ps>cyc+tol){S.ps+=Math.floor((e-S.ps)/cyc)*cyc;S.phase='run';S.holdM=null}
     if(S.phase==='run'&&e-S.ps>=S.run){
@@ -317,7 +318,16 @@ function gps(){
     S.lp=[c.latitude,c.longitude,p.timestamp];if(S.trk.length<8000)S.trk.push([c.latitude,c.longitude])},()=>{S.gpsOk=false;render()},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}catch(x){S.gpsOk=false}
 }
 async function lock(){try{wake=await navigator.wakeLock.request('screen')}catch(x){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.on){lock();tick()}});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!S||!S.on)return;
+  const gap=Date.now()-(S.lt||Date.now());lock();
+  try{if(ac&&ac.state!=='running')ac.resume()}catch(x){}
+  tick();
+  if(gap>15000&&!S.done&&!S.paused){const e=el(),d=dist(e),len=S.phase==='run'?S.run:S.walk,left=Math.max(0,len-(e-S.ps)),dl=pSec(d)-e,a=Math.round(Math.abs(dl));
+    S.gap=(S.gap||0)+1;
+    say('Back on. The app was paused for '+spk(gap/1000*S.spd||60).replace(/^$/,'under a minute')+'. You are '+(S.phase==='run'?'running':'walking')+', '+Math.round(left)+' seconds left. '+(S.gpsOk||!S.cap?(a<30?'On plan.':spk(a)+(dl>0?' ahead.':' behind.')):'Tap the next mile marker to update distance.'))}
+});
+document.addEventListener('touchend',()=>{try{if(ac&&ac.state!=='running')unlock()}catch(x){}},{passive:true});
 function begin(resume){
   unlock();
   $('settings').style.display='none';$('tset').hidden=true;$('tabs').style.display='none';$('bandBox').hidden=TR();controls();lock();gps();
